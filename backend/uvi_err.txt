@@ -1,0 +1,10 @@
+C:\Users\esteb\OneDrive\Escritorio\PruebaOpencode\backend\run.py:8: DeprecationWarning: 'asyncio.WindowsSelectorEventLoopPolicy' is deprecated and slated for removal in Python 3.16
+  asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+C:\Users\esteb\OneDrive\Escritorio\PruebaOpencode\backend\run.py:8: DeprecationWarning: 'asyncio.set_event_loop_policy' is deprecated and slated for removal in Python 3.16
+  asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+INFO:     Will watch for changes in these directories: ['C:\\Users\\esteb\\OneDrive\\Escritorio\\PruebaOpencode\\backend']
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     Started reloader process [4940] using WatchFiles
+INFO:     Started server process [5728]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
