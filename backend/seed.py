@@ -8,7 +8,7 @@ if sys.platform == "win32":
 from datetime import datetime, timezone, timedelta
 from decimal import Decimal
 
-from app.database import async_session_factory, engine, Base
+from app.database import AsyncSessionLocal as async_session_factory, engine, Base
 from app.models.usuario import Usuario, UserRole
 from app.models.propietario import Propietario
 from app.models.mascota import Mascota, Species, Sex
