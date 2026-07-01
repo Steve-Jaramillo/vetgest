@@ -1,0 +1,43 @@
+# This is an example configuration file
+# To learn more, see the full config.yaml reference: https://docs.continue.dev/reference
+
+name:  VscodeContinue
+version: 1.0.0
+schema: v1
+
+# Define which models can be used
+# https://docs.continue.dev/customization/models
+models:
+    - name: DeepSeek V4 Flash (NVIDIA)
+    provider: openai
+    model: deepseek-ai/deepseek-v4-flash
+    apiKey: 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
+    apiBase: https://integrate.api.nvidia.com/v1
+    roles:
+      - chat
+      - edit
+
+  - name: DeepSeek V4 Pro (NVIDIA)
+    provider: openai
+    model: deepseek-ai/deepseek-v4-pro
+    apiKey: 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
+    apiBase: https://integrate.api.nvidia.com/v1
+    roles:
+      - chat
+      - edit
+
+  - name: Nemotron 3 Ultra (NVIDIA)
+    provider: openai
+    model: nvidia/nemotron-3-ultra-550b
+    apiKey: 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
+    apiBase: https://integrate.api.nvidia.com/v1
+    roles:
+      - chat
+
+  - name: GLM 5 (NVIDIA)
+    provider: openai
+    model: z-ai/glm5
+    apiKey: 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
+    apiBase: https://integrate.api.nvidia.com/v1
+    roles:
+      - chat
