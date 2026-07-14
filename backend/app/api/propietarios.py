@@ -4,9 +4,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.crud import propietario as propietario_crud
 from app.crud import mascota as mascota_crud
-from app.schemas.propietario import PropietarioResponse, PropietarioList, PropietarioUpdate
-from app.schemas.mascota import MascotaResponse
-from app.dependencies.auth import get_current_user
+from app.schemas.propietario import (
+    PropietarioCreate, PropietarioResponse, PropietarioList, PropietarioUpdate,
+    RegistroAtomicoCreate, RegistroAtomicoResponse,
+)
+from app.schemas.mascota import MascotaResponse, MascotaCreateSinOwner
+from app.dependencies.auth import get_current_user, require_role
+from app.models.usuario import Usuario, UserRole
+from app.services.propietario_service import (
+    registrar_propietario, registrar_propietario_con_mascota,
+)
+from app.services.mascota_service import crear_mascota
+from app.schemas.mascota import MascotaCreate
 
 router = APIRouter(dependencies=[Depends(get_current_user)])
 
@@ -23,6 +32,24 @@ def _propietario_to_response(p) -> PropietarioResponse:
     )
 
 
+def _mascota_to_response(m) -> MascotaResponse:
+    return MascotaResponse(
+        id=m.id, name=m.name,
+        species=m.species.value if hasattr(m.species, 'value') else m.species,
+        breed=m.breed,
+        sex=m.sex.value if hasattr(m.sex, 'value') else m.sex,
+        birth_date=m.birth_date, approximate_age=m.approximate_age,
+        weight=m.weight, color=m.color, fur_type=m.fur_type,
+        microchip_id=m.microchip_id, is_sterilized=m.is_sterilized,
+        sterilization_date=m.sterilization_date, photo_url=m.photo_url,
+        status=m.status.value if hasattr(m.status, 'value') else m.status,
+        rcm_id=m.rcm_id, notes=m.notes,
+        owner_id=m.owner_id,
+        owner_name=m.propietario.full_name if hasattr(m, 'propietario') and m.propietario else "",
+        created_at=m.created_at, updated_at=m.updated_at,
+    )
+
+
 @router.get("", response_model=PropietarioList)
 async def list_propietarios(
     page: int = Query(1, ge=1),
@@ -35,6 +62,52 @@ async def list_propietarios(
         items=[_propietario_to_response(p) for p in propietarios],
         total=total, page=page, limit=limit,
     )
+
+
+@router.post("", response_model=PropietarioResponse, status_code=status.HTTP_201_CREATED)
+async def crear_propietario(
+    data: PropietarioCreate,
+    db: AsyncSession = Depends(get_db),
+    _: Usuario = Depends(require_role(UserRole.ADMIN, UserRole.VETERINARIAN, UserRole.ASSISTANT)),
+):
+    propietario, error = await registrar_propietario(db, data)
+    if error:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=error)
+    return _propietario_to_response(propietario)
+
+
+@router.post("/con-mascota", response_model=RegistroAtomicoResponse, status_code=status.HTTP_201_CREATED)
+async def registro_atomico(
+    data: RegistroAtomicoCreate,
+    db: AsyncSession = Depends(get_db),
+    _: Usuario = Depends(require_role(UserRole.ADMIN, UserRole.VETERINARIAN, UserRole.ASSISTANT)),
+):
+    resultado, error = await registrar_propietario_con_mascota(db, data)
+    if error:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=error)
+    propietario, mascota = resultado
+    return RegistroAtomicoResponse(
+        propietario=_propietario_to_response(propietario),
+        mascota=_mascota_to_response(mascota),
+    )
+
+
+@router.post("/{propietario_id}/mascotas", response_model=MascotaResponse, status_code=status.HTTP_201_CREATED)
+async def crear_mascota_para_propietario(
+    propietario_id: str,
+    data: MascotaCreateSinOwner,
+    db: AsyncSession = Depends(get_db),
+    _: Usuario = Depends(require_role(UserRole.ADMIN, UserRole.VETERINARIAN, UserRole.ASSISTANT)),
+):
+    """Crea una mascota asociada a un propietario existente."""
+    propietario = await propietario_crud.get_propietario(db, propietario_id)
+    if not propietario:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Propietario no encontrado")
+    mascota_create = MascotaCreate(**data.model_dump(), owner_id=propietario_id)
+    mascota, error = await crear_mascota(db, mascota_create)
+    if error:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=error)
+    return _mascota_to_response(mascota)
 
 
 @router.get("/{propietario_id}", response_model=PropietarioResponse)
