@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.crud.usuario import list_usuarios, create_usuario, update_usuario, get_usuario_by_email
+from app.crud.usuario import list_usuarios, create_usuario, get_usuario_by_email
 from app.schemas.usuario import UsuarioCreate, UsuarioUpdate, UsuarioResponse, UsuarioList
-from app.services.usuario_service import desactivar_usuario
+from app.services.usuario_service import desactivar_usuario, actualizar_usuario
 from app.dependencies.auth import get_current_user, require_role
 from app.models.usuario import Usuario, UserRole
 
@@ -42,13 +42,15 @@ async def crear_usuario(
 
 
 @router.patch("/usuarios/{usuario_id}", response_model=UsuarioResponse)
-async def actualizar_usuario(
+async def actualizar_usuario_endpoint(
     usuario_id: str,
     data: UsuarioUpdate,
     db: AsyncSession = Depends(get_db),
-    _: Usuario = Depends(get_current_user),
+    current_user: Usuario = Depends(get_current_user),
 ):
-    updated = await update_usuario(db, usuario_id, data)
+    updated, error = await actualizar_usuario(db, usuario_id, data, current_user_id=current_user.id)
+    if error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
     if not updated:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado")
     return updated
@@ -58,9 +60,9 @@ async def actualizar_usuario(
 async def eliminar_usuario(
     usuario_id: str,
     db: AsyncSession = Depends(get_db),
-    _: Usuario = Depends(get_current_user),
+    current_user: Usuario = Depends(get_current_user),
 ):
-    success, error = await desactivar_usuario(db, usuario_id)
+    success, error = await desactivar_usuario(db, usuario_id, current_user_id=current_user.id)
     if not success and error:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
     if not success:

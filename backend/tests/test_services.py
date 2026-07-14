@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from app.models.usuario import Usuario, UserRole
 from app.models.mascota import Mascota, Species, Sex
-from app.services.usuario_service import desactivar_usuario
+from app.services.usuario_service import desactivar_usuario, actualizar_usuario
 from app.services.mascota_service import crear_mascota, actualizar_mascota
 
 
@@ -147,3 +147,77 @@ class TestActualizarMascota:
             mascota, error = await actualizar_mascota(mock_db, "no-existe", data)
         assert mascota is None
         assert error is None
+
+
+class TestDesactivarAutoProteccion:
+    """Garantiza que un admin no pueda desactivarse a sí mismo."""
+
+    async def test_auto_desactivacion_bloqueada(self, mock_db, admin_user):
+        mock_db.get.return_value = admin_user
+        ok, error = await desactivar_usuario(mock_db, "admin-id", current_user_id="admin-id")
+        assert ok is False
+        assert error == "No puedes desactivar tu propia cuenta"
+        assert admin_user.is_active is True
+        mock_db.commit.assert_not_awaited()
+
+    async def test_desactivar_otro_admin_ok(self, mock_db, admin_user):
+        """Un admin puede desactivar a OTRO admin distinto de sí mismo."""
+        mock_db.get.return_value = admin_user
+        mock_scalar = MagicMock()
+        mock_scalar.scalar.return_value = 1
+        mock_db.execute.return_value = mock_scalar
+        ok, error = await desactivar_usuario(mock_db, "admin-id", current_user_id="otro-admin-id")
+        assert ok is True
+        assert error is None
+        assert admin_user.is_active is False
+        mock_db.commit.assert_awaited_once()
+
+
+class TestActualizarAutoProteccion:
+    """Garantiza que un admin no pueda auto-degradarse ni auto-desactivarse vía PATCH."""
+
+    async def test_auto_degradacion_rol_bloqueada(self, mock_db, admin_user):
+        mock_db.execute.return_value = MagicMock(scalar_one_or_none=MagicMock(return_value=admin_user))
+        from app.schemas.usuario import UsuarioUpdate
+        data = UsuarioUpdate(role=UserRole.ASSISTANT)
+
+        with patch("app.crud.usuario.update_usuario", new_callable=AsyncMock) as mock_update:
+            updated, error = await actualizar_usuario(mock_db, "admin-id", data, current_user_id="admin-id")
+        assert updated is None
+        assert error == "No puedes degradar tu propio rol"
+        mock_update.assert_not_called()
+
+    async def test_auto_desactivacion_bloqueada(self, mock_db, admin_user):
+        mock_db.execute.return_value = MagicMock(scalar_one_or_none=MagicMock(return_value=admin_user))
+        from app.schemas.usuario import UsuarioUpdate
+        data = UsuarioUpdate(is_active=False)
+
+        with patch("app.crud.usuario.update_usuario", new_callable=AsyncMock) as mock_update:
+            updated, error = await actualizar_usuario(mock_db, "admin-id", data, current_user_id="admin-id")
+        assert updated is None
+        assert error == "No puedes desactivar tu propia cuenta"
+        mock_update.assert_not_called()
+
+    async def test_auto_cambio_rol_a_admin_ok(self, mock_db, admin_user):
+        """Un admin re-confirmando su rol ADMIN sobre sí mismo está permitido."""
+        mock_db.execute.return_value = MagicMock(scalar_one_or_none=MagicMock(return_value=admin_user))
+        from app.schemas.usuario import UsuarioUpdate
+        data = UsuarioUpdate(role=UserRole.ADMIN)
+
+        with patch("app.crud.usuario.update_usuario", new_callable=AsyncMock, return_value=admin_user) as mock_update:
+            updated, error = await actualizar_usuario(mock_db, "admin-id", data, current_user_id="admin-id")
+        assert error is None
+        assert updated is admin_user
+        mock_update.assert_awaited_once()
+
+    async def test_actualizar_otro_usuario_sin_current_user_id(self, mock_db, admin_user):
+        """Sin current_user_id (legacy), cualquier update cae al CRUD."""
+        mock_db.execute.return_value = MagicMock(scalar_one_or_none=MagicMock(return_value=admin_user))
+        from app.schemas.usuario import UsuarioUpdate
+        data = UsuarioUpdate(role=UserRole.ASSISTANT)
+
+        with patch("app.crud.usuario.update_usuario", new_callable=AsyncMock, return_value=admin_user) as mock_update:
+            updated, error = await actualizar_usuario(mock_db, "admin-id", data)
+        assert error is None
+        assert updated is admin_user
+        mock_update.assert_awaited_once()
