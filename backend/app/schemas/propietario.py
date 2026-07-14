@@ -14,6 +14,7 @@ class PropietarioCreate(BaseModel):
     address_number: str
     address_sector: str
     commune: str = "Colbún"
+    region: str = "Maule"
     latitude: float | None = None
     longitude: float | None = None
     notes: str | None = None
@@ -34,6 +35,7 @@ class PropietarioUpdate(BaseModel):
     address_number: str | None = None
     address_sector: str | None = None
     commune: str | None = None
+    region: str | None = None
     latitude: float | None = None
     longitude: float | None = None
     notes: str | None = None
@@ -71,3 +73,23 @@ class PropietarioList(BaseModel):
     total: int
     page: int
     limit: int
+
+
+class RegistroAtomicoCreate(BaseModel):
+    """Payload para crear Propietario + Mascota en una sola operación atómica."""
+
+    propietario: PropietarioCreate
+    mascota: "MascotaCreateSinOwner"
+
+
+class RegistroAtomicoResponse(BaseModel):
+    """Respuesta del registro atómico: ambos recursos con sus ids."""
+
+    propietario: PropietarioResponse
+    mascota: "MascotaResponse"
+
+
+from app.schemas.mascota import MascotaCreateSinOwner, MascotaResponse  # noqa: E402
+
+RegistroAtomicoCreate.model_rebuild()
+RegistroAtomicoResponse.model_rebuild()

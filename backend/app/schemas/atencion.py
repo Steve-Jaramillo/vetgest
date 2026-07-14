@@ -1,6 +1,6 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.models.atencion import ConsultationType
 
@@ -19,8 +19,17 @@ class AtencionCreate(BaseModel):
     observations: str | None = None
     is_follow_up: bool = False
     follow_up_date: datetime | None = None
-    cost: Decimal | None = None
+    cost: Decimal | None = Field(None, gt=Decimal("0"))
     productos: list[ProductoUsado] = []
+
+    @model_validator(mode="after")
+    def _validate_follow_up(self) -> "AtencionCreate":
+        if self.is_follow_up:
+            if self.follow_up_date is None:
+                raise ValueError("follow_up_date es obligatorio cuando is_follow_up es True")
+            if self.follow_up_date <= datetime.now(timezone.utc):
+                raise ValueError("follow_up_date debe ser posterior a la fecha actual")
+        return self
 
 
 class AtencionUpdate(BaseModel):

@@ -1,7 +1,8 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from jinja2 import Template
 
 from app.config import get_settings
+from app.models.mascota import Species, Sex
 
 settings = get_settings()
 
@@ -37,7 +38,7 @@ CERTIFICATE_HTML = Template("""
     <div class="content">
         <p>La Municipalidad de Colbún, a través del Departamento de Salud Veterinaria,</p>
         <p style="text-align: center; font-size: 16px;"><strong>CERTIFICA</strong></p>
-        <p>Que la mascata identificada a continuación:</p>
+        <p>Que la mascota identificada a continuación:</p>
         <table>
             <tr><td class="label">Nombre</td><td>{{ mascota.nombre }}</td></tr>
             <tr><td class="label">Especie</td><td>{{ mascota.especie }}</td></tr>
@@ -78,19 +79,30 @@ async def generar_certificado_pdf(
 ) -> bytes:
     from weasyprint import HTML as WeasyHTML
 
-    fecha_emision = datetime.now().strftime("%d de %B de %Y")
-    codigo_validacion = f"VET-{numero}-{datetime.now().strftime('%Y%m%d%H%M%S')}"
+    fecha_emision = datetime.now(timezone.utc).astimezone().strftime("%d de %B de %Y")
+    codigo_validacion = f"VET-{numero}-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
 
     tipo_label = {"vaccination": "Vacunación", "sterilization": "Esterilización", "health": "Salud"}.get(tipo, tipo)
+
+    species_raw = mascota.get("species", "")
+    sex_raw = mascota.get("sex", "")
+    try:
+        species_enum = Species(species_raw) if species_raw else None
+    except ValueError:
+        species_enum = None
+    try:
+        sex_enum = Sex(sex_raw) if sex_raw else None
+    except ValueError:
+        sex_enum = None
 
     html = CERTIFICATE_HTML.render(
         tipo=tipo_label,
         numero=numero,
         mascota={
             "nombre": mascota.get("name", ""),
-            "especie": {"dog": "Canino", "cat": "Felino", "other": "Otro"}.get(mascota.get("species", ""), mascota.get("species", "")),
+            "especie": species_enum.label_es if species_enum else species_raw,
             "raza": mascota.get("breed"),
-            "sexo": {"male": "Macho", "female": "Hembra"}.get(mascota.get("sex", ""), mascota.get("sex", "")),
+            "sexo": sex_enum.label_es if sex_enum else sex_raw,
             "color": mascota.get("color"),
             "microchip": mascota.get("microchip_id"),
         },

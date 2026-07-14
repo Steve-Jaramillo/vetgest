@@ -12,10 +12,18 @@ class Species(str, enum.Enum):
     CAT = "cat"
     OTHER = "other"
 
+    @property
+    def label_es(self) -> str:
+        return {"dog": "Canino", "cat": "Felino", "other": "Otro"}.get(self.value, self.value)
+
 
 class Sex(str, enum.Enum):
     MALE = "male"
     FEMALE = "female"
+
+    @property
+    def label_es(self) -> str:
+        return {"male": "Macho", "female": "Hembra"}.get(self.value, self.value)
 
 
 class PetStatus(str, enum.Enum):

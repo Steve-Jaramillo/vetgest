@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 from app.models.mascota import Species, Sex
 
 
-class MascotaCreate(BaseModel):
+class _MascotaBaseFields(BaseModel):
     name: str = Field(min_length=1)
     species: Species
     breed: str | None = None
@@ -19,8 +19,15 @@ class MascotaCreate(BaseModel):
     sterilization_date: datetime | None = None
     photo_url: str | None = None
     notes: str | None = None
-    owner_id: str
     rcm_id: str | None = None
+
+
+class MascotaCreate(_MascotaBaseFields):
+    owner_id: str
+
+
+class MascotaCreateSinOwner(_MascotaBaseFields):
+    pass
 
 
 class MascotaUpdate(BaseModel):
