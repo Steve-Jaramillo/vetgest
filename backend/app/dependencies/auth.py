@@ -38,18 +38,3 @@ def require_role(*roles: UserRole):
             )
         return current_user
     return role_checker
-
-
-async def get_optional_user(
-    credentials: HTTPAuthorizationCredentials | None = Depends(HTTPBearer(auto_error=False)),
-    db: AsyncSession = Depends(get_db),
-) -> Usuario | None:
-    if not credentials:
-        return None
-    payload = decode_token(credentials.credentials)
-    if not payload:
-        return None
-    user_id = payload.get("sub")
-    if not user_id:
-        return None
-    return await get_usuario(db, user_id)

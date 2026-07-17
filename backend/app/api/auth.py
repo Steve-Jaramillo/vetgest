@@ -8,7 +8,7 @@ from app.crud.usuario import get_usuario_by_email, get_usuario
 from app.schemas.usuario import UsuarioCreate, UsuarioResponse
 from app.utils.security import verify_password, create_access_token, create_refresh_token, decode_token
 from app.dependencies.auth import get_current_user
-from app.models.usuario import Usuario, UserRole
+from app.models.usuario import Usuario
 
 router = APIRouter()
 
@@ -39,8 +39,8 @@ async def login(data: LoginRequest, db: AsyncSession = Depends(get_db)):
     user.last_login = datetime.now(timezone.utc)
     await db.commit()
 
-    access_token = create_access_token({"sub": user.id, "role": user.role.value})
-    refresh_token = create_refresh_token({"sub": user.id, "role": user.role.value})
+    access_token = create_access_token({"sub": user.id})
+    refresh_token = create_refresh_token({"sub": user.id})
     return TokenResponse(access_token=access_token, refresh_token=refresh_token, user=user)
 
 
@@ -56,8 +56,8 @@ async def refresh_token(data: RefreshRequest, db: AsyncSession = Depends(get_db)
     if not user or not user.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario no encontrado")
 
-    new_access = create_access_token({"sub": user.id, "role": user.role.value})
-    new_refresh = create_refresh_token({"sub": user.id, "role": user.role.value})
+    new_access = create_access_token({"sub": user.id})
+    new_refresh = create_refresh_token({"sub": user.id})
     return {"access_token": new_access, "refresh_token": new_refresh}
 
 
