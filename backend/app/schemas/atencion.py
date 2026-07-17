@@ -5,6 +5,42 @@ from pydantic import BaseModel, Field, model_validator
 from app.models.atencion import ConsultationType
 
 
+def _check_follow_up_consistency(
+    is_follow_up: bool | None,
+    follow_up_date: datetime | None,
+    *,
+    is_patch: bool,
+) -> None:
+    """
+    Validación de consistencia entre is_follow_up y follow_up_date.
+
+    Semántica estricta:
+      - CREATE: is_follow_up=True exige follow_up_date futuro.
+                is_follow_up=False con follow_up_date: error (inconsistencia).
+      - PATCH: si AMBOS están seteados (no None) se valida igual que CREATE.
+               si sólo uno está seteado y el otro None -> error (consistencia parcial).
+               si AMBOS son None (no enviados en el PATCH) -> skip.
+    """
+    now = datetime.now(timezone.utc)
+
+    if is_patch:
+        both_unset = is_follow_up is None and follow_up_date is None
+        if both_unset:
+            return
+        if is_follow_up is None or follow_up_date is None:
+            raise ValueError(
+                "is_follow_up y follow_up_date deben enviarse juntos en un PATCH"
+            )
+
+    if is_follow_up:
+        if follow_up_date is None:
+            raise ValueError("follow_up_date es obligatorio cuando is_follow_up es True")
+        if follow_up_date <= now:
+            raise ValueError("follow_up_date debe ser posterior a la fecha actual")
+    elif not is_patch and follow_up_date is not None:
+        raise ValueError("follow_up_date solo es válido cuando is_follow_up es True")
+
+
 class ProductoUsado(BaseModel):
     producto_id: str
     quantity: int = Field(gt=0)
@@ -24,11 +60,9 @@ class AtencionCreate(BaseModel):
 
     @model_validator(mode="after")
     def _validate_follow_up(self) -> "AtencionCreate":
-        if self.is_follow_up:
-            if self.follow_up_date is None:
-                raise ValueError("follow_up_date es obligatorio cuando is_follow_up es True")
-            if self.follow_up_date <= datetime.now(timezone.utc):
-                raise ValueError("follow_up_date debe ser posterior a la fecha actual")
+        _check_follow_up_consistency(
+            self.is_follow_up, self.follow_up_date, is_patch=False
+        )
         return self
 
 
@@ -40,7 +74,14 @@ class AtencionUpdate(BaseModel):
     observations: str | None = None
     is_follow_up: bool | None = None
     follow_up_date: datetime | None = None
-    cost: Decimal | None = None
+    cost: Decimal | None = Field(None, gt=Decimal("0"))
+
+    @model_validator(mode="after")
+    def _validate_follow_up(self) -> "AtencionUpdate":
+        _check_follow_up_consistency(
+            self.is_follow_up, self.follow_up_date, is_patch=True
+        )
+        return self
 
 
 class ProductoUsadoResponse(BaseModel):

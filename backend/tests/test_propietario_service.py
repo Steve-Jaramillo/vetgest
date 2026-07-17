@@ -224,3 +224,121 @@ class TestPropietarioCreateRegion:
             region="Ñuble",
         )
         assert p.region == "Ñuble"
+
+
+class TestAtencionUpdateValidaciones:
+    """Valida simetría de reglas con AtencionCreate (semántica estricta PATCH)."""
+
+    def test_patch_cost_negativo_rechazado(self):
+        from app.schemas.atencion import AtencionUpdate
+        with pytest.raises(ValidationError):
+            AtencionUpdate(cost=Decimal("-5"))
+
+    def test_patch_cost_cero_rechazado(self):
+        from app.schemas.atencion import AtencionUpdate
+        with pytest.raises(ValidationError):
+            AtencionUpdate(cost=Decimal("0"))
+
+    def test_patch_sin_ningun_campo_ok(self):
+        """PATCH vacío (todo None) no dispara validación."""
+        from app.schemas.atencion import AtencionUpdate
+        u = AtencionUpdate()
+        assert u.is_follow_up is None
+        assert u.follow_up_date is None
+
+    def test_patch_is_follow_up_solo_true_sin_fecha_rechazado(self):
+        from app.schemas.atencion import AtencionUpdate
+        with pytest.raises(ValidationError, match="juntos en un PATCH"):
+            AtencionUpdate(is_follow_up=True)
+
+    def test_patch_follow_up_date_solo_sin_flag_rechazado(self):
+        """Enviar sólo follow_up_date (no is_follow_up) es inconsistencia parcial."""
+        from app.schemas.atencion import AtencionUpdate
+        future = datetime.now(timezone.utc) + timedelta(days=3)
+        with pytest.raises(ValidationError, match="juntos en un PATCH"):
+            AtencionUpdate(follow_up_date=future)
+
+    def test_patch_ambos_consistentes_futuro_ok(self):
+        from app.schemas.atencion import AtencionUpdate
+        future = datetime.now(timezone.utc) + timedelta(days=3)
+        u = AtencionUpdate(is_follow_up=True, follow_up_date=future)
+        assert u.is_follow_up is True
+        assert u.follow_up_date == future
+
+    def test_patch_ambos_consistentes_pasado_rechazado(self):
+        from app.schemas.atencion import AtencionUpdate
+        past = datetime.now(timezone.utc) - timedelta(days=3)
+        with pytest.raises(ValidationError, match="posterior a la fecha actual"):
+            AtencionUpdate(is_follow_up=True, follow_up_date=past)
+
+    def test_patch_ambos_false_y_none_ok(self):
+        """is_follow_up=False con follow_up_date=None es válido (no es seguimiento)."""
+        from app.schemas.atencion import AtencionUpdate
+        u = AtencionUpdate(is_follow_up=False, follow_up_date=None)
+        assert u.is_follow_up is False
+        assert u.follow_up_date is None
+
+
+class TestMascotasCountRegresion:
+    """
+    Tests de regresión que documentan la dependencia del cálculo de
+    `mascotas_count` en `PropietarioResponse` con `selectinload(Propietario.mascotas)`.
+
+    El esquema usa `model_config = from_attributes=True`; si el ORM Propietario
+    NO tiene `mascotas` cargadas (lazy), `_propietario_to_response` usa
+    hasattr/else 0 para no romper. Estos tests blindan ese comportamiento.
+    """
+
+    def test_proietario_sin_mascotas_devuelve_count_cero(self):
+        """Propietario ORM sin atributo `mascotas` -> mascotas_count=0 (no lanza)."""
+        from app.api.propietarios import _propietario_to_response
+        from datetime import datetime as _dt
+
+        p = MagicMock()
+        p.id = "p-1"
+        p.full_name = "Juan"
+        p.rut = "11111111-1"
+        p.email = None
+        p.phone = "+56912345678"
+        p.alternative_phone = None
+        p.address_street = "Calle 1"
+        p.address_number = "2"
+        p.address_sector = "Centro"
+        p.commune = "Colbún"
+        p.region = "Maule"
+        p.latitude = None
+        p.longitude = None
+        p.notes = None
+        p.created_at = _dt.now(timezone.utc)
+        p.updated_at = _dt.now(timezone.utc)
+        # No se define `p.mascotas` -> hasattr devuelve False
+
+        resp = _propietario_to_response(p)
+        assert resp.mascotas_count == 0
+
+    def test_propietario_con_mascotas_devuelve_count_correcto(self):
+        """Propietario ORM con `mascotas` cargadas -> mascotas_count refleja el len."""
+        from app.api.propietarios import _propietario_to_response
+        from datetime import datetime as _dt
+
+        p = MagicMock()
+        p.id = "p-2"
+        p.full_name = "Ana"
+        p.rut = "22222222-2"
+        p.email = None
+        p.phone = "+56912345678"
+        p.alternative_phone = None
+        p.address_street = "Calle 2"
+        p.address_number = "3"
+        p.address_sector = "Centro"
+        p.commune = "Colbún"
+        p.region = "Maule"
+        p.latitude = None
+        p.longitude = None
+        p.notes = None
+        p.created_at = _dt.now(timezone.utc)
+        p.updated_at = _dt.now(timezone.utc)
+        p.mascotas = [MagicMock(), MagicMock(), MagicMock()]  # 3 mascotas
+
+        resp = _propietario_to_response(p)
+        assert resp.mascotas_count == 3
