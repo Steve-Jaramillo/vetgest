@@ -9,7 +9,7 @@ from app.schemas.usuario import UsuarioCreate, UsuarioResponse
 from app.utils.security import verify_password, create_access_token, create_refresh_token, decode_token
 from app.dependencies.auth import get_current_user
 from app.models.usuario import Usuario
-from app.main import limiter
+from app.rate_limit import limiter
 
 router = APIRouter()
 

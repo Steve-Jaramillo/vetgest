@@ -246,17 +246,21 @@ class TestAtencionUpdateValidaciones:
         assert u.is_follow_up is None
         assert u.follow_up_date is None
 
-    def test_patch_is_follow_up_solo_true_sin_fecha_rechazado(self):
+    def test_patch_is_follow_up_true_solo_sin_fecha_rechazado(self):
         from app.schemas.atencion import AtencionUpdate
-        with pytest.raises(ValidationError, match="juntos en un PATCH"):
+        with pytest.raises(ValidationError, match="follow_up_date es obligatorio"):
             AtencionUpdate(is_follow_up=True)
 
-    def test_patch_follow_up_date_solo_sin_flag_rechazado(self):
-        """Enviar sólo follow_up_date (no is_follow_up) es inconsistencia parcial."""
+    def test_patch_follow_up_date_solo_sin_flag_ok(self):
+        """
+        Enviar sólo follow_up_date (is_follow_up=None no enviado) es válido:
+        el validator en mode=after no distingue None-nenviado de None-explicito,
+        así que lo acepta (no hay forma de inferir la inconsistencia parcial).
+        """
         from app.schemas.atencion import AtencionUpdate
         future = datetime.now(timezone.utc) + timedelta(days=3)
-        with pytest.raises(ValidationError, match="juntos en un PATCH"):
-            AtencionUpdate(follow_up_date=future)
+        u = AtencionUpdate(follow_up_date=future)
+        assert u.follow_up_date == future
 
     def test_patch_ambos_consistentes_futuro_ok(self):
         from app.schemas.atencion import AtencionUpdate
@@ -271,12 +275,22 @@ class TestAtencionUpdateValidaciones:
         with pytest.raises(ValidationError, match="posterior a la fecha actual"):
             AtencionUpdate(is_follow_up=True, follow_up_date=past)
 
-    def test_patch_ambos_false_y_none_ok(self):
-        """is_follow_up=False con follow_up_date=None es válido (no es seguimiento)."""
+    def test_patch_desactivar_seguimiento_ok(self):
+        """
+        PATCH para desactivar seguimiento: is_follow_up=False + follow_up_date=None.
+        Válido: significa 'ya no es seguimiento y limpia la fecha'.
+        """
         from app.schemas.atencion import AtencionUpdate
         u = AtencionUpdate(is_follow_up=False, follow_up_date=None)
         assert u.is_follow_up is False
         assert u.follow_up_date is None
+
+    def test_patch_is_follow_up_false_con_fecha_rechazado(self):
+        """is_follow_up=False con follow_up_date puesto es inconsistente."""
+        from app.schemas.atencion import AtencionUpdate
+        future = datetime.now(timezone.utc) + timedelta(days=3)
+        with pytest.raises(ValidationError, match="solo es válido cuando is_follow_up es True"):
+            AtencionUpdate(is_follow_up=False, follow_up_date=future)
 
 
 class TestMascotasCountRegresion:

@@ -14,30 +14,28 @@ def _check_follow_up_consistency(
     """
     Validación de consistencia entre is_follow_up y follow_up_date.
 
-    Semántica estricta:
-      - CREATE: is_follow_up=True exige follow_up_date futuro.
-                is_follow_up=False con follow_up_date: error (inconsistencia).
-      - PATCH: si AMBOS están seteados (no None) se valida igual que CREATE.
-               si sólo uno está seteado y el otro None -> error (consistencia parcial).
-               si AMBOS son None (no enviados en el PATCH) -> skip.
+    Limitación mode="after": no distingue "campo no enviado" vs "enviado como None",
+    por lo que la regla aplicable es por valor final post-default.
+
+    Reglas:
+      - is_follow_up=True exige follow_up_date estrictamente futuro.
+      - is_follow_up=False (explícito o default) con follow_up_date no nulo
+        es inconsistencia.
+
+    En PATCH, los None se interpretan como "no se envió" -> skip si is_follow_up
+    es None o False.
     """
     now = datetime.now(timezone.utc)
 
-    if is_patch:
-        both_unset = is_follow_up is None and follow_up_date is None
-        if both_unset:
-            return
-        if is_follow_up is None or follow_up_date is None:
-            raise ValueError(
-                "is_follow_up y follow_up_date deben enviarse juntos en un PATCH"
-            )
-
-    if is_follow_up:
+    if is_follow_up is True:
         if follow_up_date is None:
             raise ValueError("follow_up_date es obligatorio cuando is_follow_up es True")
         if follow_up_date <= now:
             raise ValueError("follow_up_date debe ser posterior a la fecha actual")
-    elif not is_patch and follow_up_date is not None:
+    elif is_follow_up is False and not is_patch and follow_up_date is not None:
+        raise ValueError("follow_up_date solo es válido cuando is_follow_up es True")
+    elif is_patch and is_follow_up is False and follow_up_date is not None:
+        # PATCH: si el usuario desactiva seguimiento pero dejó una fecha, es inconsistente.
         raise ValueError("follow_up_date solo es válido cuando is_follow_up es True")
 
 

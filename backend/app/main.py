@@ -6,12 +6,12 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
-from slowapi.util import get_remote_address
 
 from app.config import get_settings
 from app.database import engine
+from app.rate_limit import limiter
 from app.api import auth, admin, propietarios, mascotas, atenciones, inventario, reportes
 
 # Fix para Windows
@@ -19,9 +19,6 @@ if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 settings = get_settings()
-
-# Rate limiter global (IP-based, básico para MVP local sin proxy)
-limiter = Limiter(key_func=get_remote_address)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -44,10 +41,6 @@ app = FastAPI(
 # Rate limit state y handler para 429 Too Many Requests
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
-
-# Limiter accesible desde routers vía import directo:
-#   from app.main import limiter
-# (los routers lo usan como decorator en endpoints sensibles)
 
 # Middleware y configuración
 app.add_middleware(
