@@ -2,7 +2,9 @@
 
 **Colbún, Región del Maule — Chile**
 
-Sistema web para la gestión integral de la veterinaria municipal, diseñado bajo principios de Clean Architecture, SOLID y buenas prácticas de desarrollo profesional.
+Sistema web para la gestión integral de la veterinaria municipal, diseñado bajo
+principios de Clean Architecture, SOLID y buenas prácticas de desarrollo
+profesional. MVP desplegado de forma **nativa** (sin Docker).
 
 ---
 
@@ -10,47 +12,59 @@ Sistema web para la gestión integral de la veterinaria municipal, diseñado baj
 
 | Capa | Tecnología |
 |------|-----------|
-| Backend | Python 3.12 + FastAPI + SQLAlchemy 2.0 |
+| Backend | Python 3.12 + FastAPI + SQLAlchemy 2.0 (async) |
 | Frontend | React 18 + TypeScript + Vite + Tailwind CSS |
 | Base de Datos | PostgreSQL 16 |
 | Autenticación | JWT (access + refresh tokens) |
-| PDF | WeasyPrint + Jinja2 |
-| Contenedor | Docker + Docker Compose |
-| Proxy | Nginx (TLS, rate limiting) |
+| Migraciones | Alembic |
+| Tests | pytest + pytest-asyncio |
+| Validación RUT/Email/Teléfono | Validadores propios (Chile) |
 
 ## Requisitos
 
-- Python 3.12+
-- Node.js 20+
-- PostgreSQL 16
-- Docker + Docker Compose (opcional)
+- **Python 3.12+**
+- **Node.js 20+**
+- **PostgreSQL 16** (servicio local o remoto)
+
+> No se requiere Docker, Nginx ni WeasyPrint. El sistema corre de forma nativa.
 
 ## Inicio Rápido (Desarrollo)
 
-### 1. Clonar y configurar
+### 1. Preparar la base de datos
 
-```bash
-git clone <repo-url> vetgest
-cd vetgest
-cp .env .env.local   # editar con datos locales
+Crear la base y el usuario en PostgreSQL:
+
+```sql
+CREATE DATABASE vetgest_db;
+CREATE USER vetgest WITH PASSWORD 'vetgest_pass';
+GRANT ALL PRIVILEGES ON DATABASE vetgest_db TO vetgest;
 ```
 
-### 2. Backend
+### 2. Configurar el backend
 
-```bash
+```powershell
 cd backend
+
+# Variables de entorno
+Copy-Item .env.example .env
+# Editar .env con SECRET_KEY y credenciales reales de PostgreSQL
+
+# Entorno virtual
 python -m venv .venv
-.venv\Scripts\activate     # Windows
-# source .venv/bin/activate  # Linux/Mac
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+
+# Migraciones + datos de prueba
 alembic upgrade head
-python -m backend.seed
+python seed.py
+
+# Levantar API
 uvicorn app.main:app --reload
 ```
 
-### 3. Frontend
+### 3. Configurar el frontend
 
-```bash
+```powershell
 cd frontend
 npm install
 npm run dev
@@ -59,48 +73,19 @@ npm run dev
 ### 4. Abrir
 
 - Frontend: http://localhost:5173
-- API Docs: http://localhost:8000/docs
-- Admin: admin@vetgest.cl / Admin123!
+- API Docs (Swagger): http://localhost:8000/docs
+- Healthcheck: http://localhost:8000/api/health
 
-## Despliegue (Producción)
+## Scripts deUtilidad
 
-### Docker Compose (recomendado)
+Ubicados en `scripts/` (raíz del proyecto):
 
-```bash
-# 1. Configurar variables de producción
-cp .env .env.production
-# Editar SECRET_KEY, DB_PASSWORD, etc.
-
-# 2. Construir y levantar
-docker compose build
-docker compose up -d
-
-# 3. Ejecutar migraciones
-docker compose exec backend alembic upgrade head
-
-# 4. Seed (solo primera vez)
-docker compose exec backend python -m backend.seed
-
-# 5. Verificar
-curl http://localhost:8000/api/health
-```
-
-### Manual (VPS sin Docker)
-
-```bash
-# Backend
-cd backend
-.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
-
-# Frontend
-cd frontend
-npm run build
-# Servir dist/ con Nginx (ver deployment/nginx/vetgest.conf)
-
-# Servicio systemd
-sudo cp deployment/systemd/vetgest-api.service /etc/systemd/system/
-sudo systemctl enable --now vetgest-api
-```
+| Script | Descripción |
+|--------|-------------|
+| `configurar.ps1` | Genera `backend/.env` y corre el seed (setup inicial Windows) |
+| `reset_pg_password.ps1` | Restablece la contraseña del usuario `vetgest` en PostgreSQL |
+| `restaurar_pg_hba.ps1` | Restaura `pg_hba.conf` tras modificaciones |
+| `scan_sql_injection.py` | Escanea el código en busca de posibles inyecciones SQL |
 
 ## Estructura del Proyecto
 
@@ -108,34 +93,43 @@ sudo systemctl enable --now vetgest-api
 vetgest/
 ├── backend/
 │   ├── app/
-│   │   ├── api/           # Rutas FastAPI
-│   │   ├── crud/          # Operaciones de base de datos
+│   │   ├── api/           # Routers FastAPI
+│   │   │   ├── auth.py        # login / refresh / me
+│   │   │   ├── admin.py       # gestión de usuarios (admin)
+│   │   │   ├── propietarios.py# propietarios + registro atómico
+│   │   │   ├── mascotas.py
+│   │   │   ├── atenciones.py
+│   │   │   ├── inventario.py
+│   │   │   └── reportes.py
+│   │   ├── crud/          # Operaciones de base de datos (agnósticas)
+│   ├── services/          # Lógica de negocio + transacciones atómicas
+│   │   ├── propietario_service.py  # registro Propietario + Mascota
+│   │   ├── atencion_service.py     # atención + descuento de stock
+│   │   ├── usuario_service.py      # desactivación / actualización
+│   │   ├── mascota_service.py
+│   │   ├── producto_service.py
+│   │   └── reporte_service.py
 │   │   ├── models/        # Modelos SQLAlchemy
-│   │   ├── schemas/       # Schemas Pydantic (validación)
-│   │   ├── utils/         # Seguridad, PDF, validadores
-│   │   ├── dependencies/  # Auth, DB session
-│   │   ├── config.py      # Configuración centralizada
+│   │   ├── schemas/       # Schemas Pydantic (validación de payloads)
+│   │   ├── utils/         # security (JWT/bcrypt), validators (RUT/phone)
+│   │   ├── dependencies/  # auth (get_current_user, require_role)
+│   │   ├── config.py      # Configuración centralizada (pydantic-settings)
 │   │   ├── database.py    # Conexión PostgreSQL async
 │   │   └── main.py        # Entry point FastAPI
-│   ├── alembic/           # Migraciones
+│   ├── alembic/           # Migraciones versionadas
+│   ├── tests/             # pytest (70 tests)
 │   ├── seed.py            # Datos de prueba
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/
 │   │   ├── components/    # Componentes React
-│   │   ├── pages/         # Páginas por módulo
+│   │   ├── pages/         # Páginas por módulo (recepción/veterinaria/admin)
 │   │   ├── services/      # API clients (Axios)
 │   │   ├── stores/        # Estado global (Zustand)
-│   │   ├── types/         # TypeScript interfaces
-│   │   ├── App.tsx        # Router principal
-│   │   └── main.tsx       # Entry point
+│   │   └── types/         # TypeScript interfaces
 │   ├── package.json
 │   └── vite.config.ts
-├── deployment/
-│   ├── nginx/             # Configuración Nginx
-│   ├── systemd/           # Servicio systemd
-│   └── backup/            # Script de backup
-├── docker-compose.yml
+├── scripts/               # Utilidades PowerShell/Python
 └── README.md
 ```
 
@@ -144,14 +138,42 @@ vetgest/
 | Método | Ruta | Descripción |
 |--------|------|-------------|
 | POST | `/api/auth/login` | Iniciar sesión |
+| POST | `/api/auth/refresh` | Refrescar token |
 | GET | `/api/auth/me` | Usuario actual |
-| GET/POST | `/api/propietarios` | CRUD propietarios |
-| GET/POST | `/api/mascotas` | CRUD mascotas |
-| GET/POST | `/api/atenciones` | CRUD atenciones |
-| GET/POST | `/api/inventario` | CRUD inventario |
-| GET | `/api/reportes/dashboard` | Dashboard KPIs |
+| GET/POST | `/api/propietarios` | Listar / crear propietario |
+| POST | `/api/propietarios/con-mascota` | **Registro atómico Propietario + Mascota** |
+| POST | `/api/propietarios/{id}/mascotas` | Crear mascota para propietario existente |
+| GET | `/api/propietarios/{id}/mascotas` | Mascotas de un propietario |
+| PATCH | `/api/propietarios/{id}` | Actualizar propietario |
+| DELETE | `/api/propietarios/{id}` | Eliminar propietario |
+| GET/POST | `/api/mascotas` | Listar / crear mascota |
+| GET/POST | `/api/atenciones` | Listar / crear atención |
+| GET/POST | `/api/inventario` | Productos y movimientos de stock |
+| GET | `/api/reportes/dashboard` | KPIs del dashboard |
+| GET | `/api/admin/usuarios` | Gestión de usuarios (solo admin) |
 
-Documentación completa: http://localhost:8000/docs (Swagger UI)
+Documentación interactiva completa: http://localhost:8000/docs (Swagger UI)
+
+## Seguridad
+
+- **JWT** con access (30 min) y refresh (7 días) tokens firmados con HS256.
+- **Roles**: `admin`, `veterinarian`, `assistant` — aplicados vía `require_role`.
+- **Protección anti-auto-degradación**: un admin no puede bajarse su propio
+  rol ni desactivarse a sí mismo vía `PATCH`/`DELETE /api/admin/usuarios/{id}`.
+- **Validaciones atómicas**: el registro Propietario + Mascota verifica
+  unicidad de RUT y microchip dentro de una sola transacción (rollback en error).
+
+## Tests
+
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+pytest -v
+```
+
+Actualmente **70 tests** cubriendo: validadores (RUT/teléfono/email), CRUD de
+propietarios, registro atómico, validaciones de atenciones (cost/follow_up) y
+protección de auto-degradación de admin.
 
 ## Usuarios de Prueba (Seed)
 
