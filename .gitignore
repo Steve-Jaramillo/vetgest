@@ -30,12 +30,13 @@ Thumbs.db
 backend/uploads/*
 !backend/uploads/.gitkeep
 backend/backups/*
+backend/.pytest_cache/
 *.db
 
 # Frontend
 node_modules/
 frontend/dist/
-frontend/.tsbuildinfo
+frontend/*tsbuildinfo
 
 # Logs
 *.log
