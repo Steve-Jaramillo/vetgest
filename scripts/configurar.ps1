@@ -17,7 +17,7 @@ ACCESS_TOKEN_EXPIRE_MINUTES=30
 REFRESH_TOKEN_EXPIRE_DAYS=7
 ALGORITHM=HS256
 DATABASE_URL=postgresql+asyncpg://vetgest:vetgest_pass@localhost:5432/vetgest_db
-DATABASE_URL_SYNC=postgresql://vetgest:vetgest_pass@localhost:5432/vetgest_db
+DATABASE_URL_SYNC=postgresql+psycopg://vetgest:vetgest_pass@localhost:5432/vetgest_db
 CORS_ORIGINS=http://localhost:5173,http://localhost:8000
 UPLOAD_DIR=./uploads
 MAX_UPLOAD_SIZE=5242880
@@ -75,9 +75,9 @@ if ($LASTEXITCODE -eq 0) {
     Write-Host "      Error en migraciones. Ejecuta manual: alembic upgrade head" -ForegroundColor Red
 }
 
-Write-Host "[5/5] Poblando base de datos..." -ForegroundColor Yellow
-python -m backend.seed
-Write-Host "      Seed ejecutado" -ForegroundColor Green
+Write-Host "[5/5] (OMITIDO) Poblando base de datos..." -ForegroundColor DarkGray
+Write-Host "      seed.py deshabilitado por seguridad (renombrado a seed.py.bak)." -ForegroundColor DarkGray
+Write-Host "      La DB debe poblarse manualmente o via migraciones/Alembic." -ForegroundColor DarkGray
 
 # Volver
 Set-Location ..

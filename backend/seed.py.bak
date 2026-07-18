@@ -1,5 +1,26 @@
-"""Script para poblar la base de datos con datos de prueba.
-Ejecutar: python -m backend.seed
+"""[PELIGROSO - DESHABILITADO] Script para poblar la base de datos con datos de prueba.
+
+⚠️ ADVERTENCIA DE SEGURIDAD — NO EJECUTAR
+─────────────────────────────────────────
+Este script fue renombrado a `seed.py.bak` el 2026-07-18 como medida de blindaje.
+
+RAZONES:
+  - Ejecuta `DELETE FROM <todas las tablas>` sin filtros (líneas ~27-33).
+  - Sobrescribe datos reales de producción:
+      * propietarios:  11.003 filas reales  → 2 filas de prueba
+      * mascotas:     16.555 filas reales  → 3 filas de prueba
+      * usuarios, productos, movimientos: también se purgan.
+  - Imprime credenciales en claro en stdout (líneas ~234-236).
+  - Usa `Base.metadata.create_all` en lugar de `alembic upgrade head`
+    → la DB quedaría sin los índices FK de la migración 69a78a4861e1.
+
+Para rehabilitar (solo en DB de desarrollo aislada):
+  1. Renombrar de vuelta:  seed.py.bak  ->  seed.py
+  2. Apuntar DATABASE_URL a una DB vacía dedicada (NUNCA a producción).
+  3. Sustituir `Base.metadata.create_all` por `alembic upgrade head`.
+  4. Eliminar el log de credenciales en stdout.
+
+Ejecutar (cuando sea seguro): python -m backend.seed
 """
 import asyncio
 import sys

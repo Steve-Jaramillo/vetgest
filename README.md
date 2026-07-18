@@ -54,9 +54,9 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 
-# Migraciones + datos de prueba
+# Migraciones (no ejecutar seed.py en producción)
 alembic upgrade head
-python seed.py
+# seed.py fue deshabilitado por seguridad (ver backend/seed.py.bak)
 
 # Levantar API
 uvicorn app.main:app --reload
