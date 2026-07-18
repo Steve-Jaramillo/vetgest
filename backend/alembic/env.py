@@ -17,8 +17,7 @@ try:
 except Exception:
     database_url = os.environ.get("DATABASE_URL_SYNC", config.get_main_option("sqlalchemy.url"))
 
-if database_url and "+psycopg" in database_url and "+psycopg2" not in database_url:
-    database_url = database_url.replace("+psycopg", "+psycopg2")
+
 
 from app.database import Base
 from app.models import *  # noqa: F401, F403
