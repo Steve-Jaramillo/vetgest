@@ -58,7 +58,7 @@ async def update_propietario(db: AsyncSession, propietario_id: str, data: Propie
     propietario = await get_propietario(db, propietario_id)
     if not propietario:
         return None
-    return await update_entity(db, propietario, data)
+    return await update_entity(db, propietario, data, reload_func=lambda: get_propietario(db, propietario_id))
 
 
 async def delete_propietario(db: AsyncSession, propietario_id: str) -> bool:

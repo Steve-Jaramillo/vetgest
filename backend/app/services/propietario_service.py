@@ -1,4 +1,6 @@
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.models.propietario import Propietario
 from app.models.mascota import Mascota
@@ -16,7 +18,13 @@ async def registrar_propietario(db: AsyncSession, data: PropietarioCreate) -> tu
     propietario = Propietario(**data.model_dump())
     db.add(propietario)
     await db.commit()
-    await db.refresh(propietario)
+    propietario = (
+        await db.execute(
+            select(Propietario)
+            .options(selectinload(Propietario.mascotas))
+            .where(Propietario.id == propietario.id)
+        )
+    ).scalar_one()
     return propietario, None
 
 
@@ -56,8 +64,20 @@ async def registrar_propietario_con_mascota(
 
         # 5. Commit atómico
         await db.commit()
-        await db.refresh(propietario)
-        await db.refresh(mascota)
+        propietario = (
+            await db.execute(
+                select(Propietario)
+                .options(selectinload(Propietario.mascotas))
+                .where(Propietario.id == propietario.id)
+            )
+        ).scalar_one()
+        mascota = (
+            await db.execute(
+                select(Mascota)
+                .options(selectinload(Mascota.propietario))
+                .where(Mascota.id == mascota.id)
+            )
+        ).scalar_one()
         return (propietario, mascota), None
     except Exception:
         await db.rollback()

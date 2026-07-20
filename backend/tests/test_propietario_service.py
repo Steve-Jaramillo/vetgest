@@ -49,15 +49,21 @@ def _mascota_sin_owner_payload(microchip_id: str | None = None) -> MascotaCreate
 
 class TestRegistrarPropietario:
     async def test_creacion_exitosa(self, mock_db):
-        mock_db.execute.return_value = MagicMock(scalar_one_or_none=MagicMock(return_value=None))
+        propietario_mock = MagicMock(spec=Propietario)
+        propietario_mock.id = "p-test-1"
+        # primer execute: get_propietario_by_rut → None
+        # segundo execute: select(Propietario).options(...) → propietario_mock
+        mock_db.execute.side_effect = [
+            MagicMock(scalar_one_or_none=MagicMock(return_value=None)),
+            MagicMock(scalar_one=MagicMock(return_value=propietario_mock)),
+        ]
         data = _propietario_create_payload()
 
         propietario, error = await registrar_propietario(mock_db, data)
         assert error is None
-        assert propietario is not None
+        assert propietario is propietario_mock
         mock_db.add.assert_called_once()
         mock_db.commit.assert_awaited_once()
-        mock_db.refresh.assert_awaited_once()
 
     async def test_rut_duplicado(self, mock_db):
         existing = MagicMock(spec=Propietario)
@@ -74,7 +80,24 @@ class TestRegistrarPropietario:
 class TestRegistroAtomico:
     async def test_registro_atomico_ok(self, mock_db):
         """Caso feliz: ni RUT ni microchip duplicados → commit único."""
-        mock_db.execute.return_value = MagicMock(scalar_one_or_none=MagicMock(return_value=None))
+        prop_mock = MagicMock(spec=Propietario)
+        prop_mock.id = "p-atom-1"
+        masc_mock = MagicMock(spec=Mascota)
+        masc_mock.id = "m-atom-1"
+        masc_mock.owner_id = prop_mock.id
+
+        # execute calls:
+        # 1. get_propietario_by_rut → None
+        # 2. get_mascota_by_microchip → None
+        # 3. select(Propietario).options(...) → prop_mock
+        # 4. select(Mascota).options(...) → masc_mock
+        mock_db.execute.side_effect = [
+            MagicMock(scalar_one_or_none=MagicMock(return_value=None)),
+            MagicMock(scalar_one_or_none=MagicMock(return_value=None)),
+            MagicMock(scalar_one=MagicMock(return_value=prop_mock)),
+            MagicMock(scalar_one=MagicMock(return_value=masc_mock)),
+        ]
+
         data = RegistroAtomicoCreate(
             propietario=_propietario_create_payload(),
             mascota=_mascota_sin_owner_payload(microchip_id="CHIP001"),
@@ -83,11 +106,9 @@ class TestRegistroAtomico:
         resultado, error = await registrar_propietario_con_mascota(mock_db, data)
         assert error is None
         propietario, mascota = resultado
-        assert isinstance(propietario, Propietario)
-        assert isinstance(mascota, Mascota)
-        # owner_id debe quedar vinculado tras el flush
+        assert propietario is prop_mock
+        assert mascota is masc_mock
         assert mascota.owner_id == propietario.id
-        # Transacción atómica: un solo commit, dos flush (no commit intermedio)
         mock_db.commit.assert_awaited_once()
         assert mock_db.flush.await_count == 2
         mock_db.rollback.assert_not_awaited()

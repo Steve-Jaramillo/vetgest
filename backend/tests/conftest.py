@@ -24,6 +24,7 @@ def mock_scalar_result():
         mock = MagicMock()
         mock.scalar = MagicMock(return_value=value)
         mock.scalar_one_or_none = MagicMock(return_value=value)
+        mock.scalar_one = MagicMock(return_value=value)
         mock.scalars = MagicMock()
         mock.scalars.return_value.all = MagicMock(return_value=all_values or [])
         return mock
