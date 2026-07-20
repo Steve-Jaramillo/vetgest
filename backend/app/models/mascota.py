@@ -1,7 +1,7 @@
 import enum
 import uuid
 from datetime import datetime
-from sqlalchemy import String, Boolean, DateTime, Enum as SAEnum, Float, Text, ForeignKey, func
+from sqlalchemy import String, Boolean, DateTime, Enum as SAEnum, Float, Text, ForeignKey, func, Index
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -34,6 +34,16 @@ class PetStatus(str, enum.Enum):
 
 class Mascota(Base):
     __tablename__ = "mascotas"
+    __table_args__ = (
+        Index("ix_mascotas_owner_id", "owner_id"),
+        Index("ix_mascotas_created_at", "created_at"),
+        Index(
+            "ix_mascotas_name_trgm",
+            "name",
+            postgresql_using="gin",
+            postgresql_ops={"name": "gin_trgm_ops"},
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     name: Mapped[str] = mapped_column(String(255), nullable=False)
