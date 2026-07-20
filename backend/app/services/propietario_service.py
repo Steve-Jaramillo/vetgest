@@ -61,4 +61,4 @@ async def registrar_propietario_con_mascota(
         return (propietario, mascota), None
     except Exception:
         await db.rollback()
-        raise
+        return None, "Error interno al guardar: la operación fue revertida y ningún dato persistió"

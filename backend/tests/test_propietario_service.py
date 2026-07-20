@@ -128,7 +128,7 @@ class TestRegistroAtomico:
         mock_db.commit.assert_not_awaited()
 
     async def test_rollback_ante_excepcion_interna(self, mock_db):
-        """Si db.flush lanza, el service hace rollback y repropaga."""
+        """Si db.flush lanza, el servicio hace rollback y retorna error descriptivo."""
         mock_db.execute.return_value = MagicMock(scalar_one_or_none=MagicMock(return_value=None))
         mock_db.flush.side_effect = RuntimeError("boom de BD")
 
@@ -136,8 +136,9 @@ class TestRegistroAtomico:
             propietario=_propietario_create_payload(),
             mascota=_mascota_sin_owner_payload(),
         )
-        with pytest.raises(RuntimeError):
-            await registrar_propietario_con_mascota(mock_db, data)
+        resultado, error = await registrar_propietario_con_mascota(mock_db, data)
+        assert resultado is None
+        assert "revertida" in error
         mock_db.rollback.assert_awaited_once()
         mock_db.commit.assert_not_awaited()
 
