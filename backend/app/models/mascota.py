@@ -1,7 +1,7 @@
 import enum
 import uuid
 from datetime import datetime
-from sqlalchemy import String, Boolean, DateTime, Enum as SAEnum, Float, Text, ForeignKey, func, Index
+from sqlalchemy import String, Boolean, DateTime, Enum as SAEnum, Float, Text, ForeignKey, func, Index, desc
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -36,7 +36,7 @@ class Mascota(Base):
     __tablename__ = "mascotas"
     __table_args__ = (
         Index("ix_mascotas_owner_id", "owner_id"),
-        Index("ix_mascotas_created_at", "created_at"),
+        Index("ix_mascotas_created_at", desc("created_at")),
         Index(
             "ix_mascotas_name_trgm",
             "name",
