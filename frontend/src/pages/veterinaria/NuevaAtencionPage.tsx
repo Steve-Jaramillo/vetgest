@@ -5,7 +5,7 @@ import { mascotasService } from '../../services/mascotasService'
 import { atencionesService } from '../../services/atencionesService'
 import { useDebounce } from '../../hooks/useDebounce'
 import { apiCache } from '../../services/cacheService'
-import { FieldError } from '../../hooks/useFormValidation'
+import { FieldError } from '../../hooks/useFormValidation.tsx'
 import type { Pet, Product } from '../../types'
 import toast from 'react-hot-toast'
 

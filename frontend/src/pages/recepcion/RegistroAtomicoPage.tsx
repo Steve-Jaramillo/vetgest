@@ -3,7 +3,7 @@ import { Search, Plus, Check } from 'lucide-react'
 import { mascotasService } from '../../services/mascotasService'
 import { useDebounce } from '../../hooks/useDebounce'
 import { apiCache } from '../../services/cacheService'
-import { FieldError } from '../../hooks/useFormValidation'
+import { FieldError } from '../../hooks/useFormValidation.tsx'
 import type { Owner } from '../../types'
 import toast from 'react-hot-toast'
 
