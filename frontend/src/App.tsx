@@ -71,7 +71,7 @@ export default function App() {
               </AuthGuard>
             }
           >
-            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/dashboard" element={<RoleGuard roles={ROLES.ADMIN}><DashboardPage /></RoleGuard>} />
             <Route path="/admin/usuarios" element={<RoleGuard roles={ROLES.ADMIN}><UsuariosPage /></RoleGuard>} />
             <Route path="/recepcion/registro" element={<RoleGuard roles={ROLES.ADMIN_ASST}><RegistroAtomicoPage /></RoleGuard>} />
             <Route path="/recepcion/propietarios" element={<RoleGuard roles={ROLES.ALL}><PropietariosPage /></RoleGuard>} />

@@ -1,7 +1,7 @@
 import api from './api'
 import type { Pet, Owner, PaginatedResponse } from '../types'
 
-interface OwnerCreate {
+export interface OwnerCreate {
   full_name: string
   rut: string
   email?: string
@@ -28,6 +28,16 @@ interface PetCreate {
   owner_id: string
 }
 
+export interface RegistroAtomicoPayload {
+  propietario: OwnerCreate
+  mascota: Omit<PetCreate, 'owner_id'>
+}
+
+export interface RegistroAtomicoResponse {
+  propietario: Owner
+  mascota: Pet
+}
+
 export const mascotasService = {
   async listOwners(page = 1, limit = 20, search?: string): Promise<PaginatedResponse<Owner>> {
     const { data } = await api.get('/propietarios', { params: { page, limit, search } })
@@ -36,6 +46,11 @@ export const mascotasService = {
 
   async getOwner(id: string): Promise<Owner> {
     const { data } = await api.get(`/propietarios/${id}`)
+    return data
+  },
+
+  async createOwnerWithPet(payload: RegistroAtomicoPayload): Promise<RegistroAtomicoResponse> {
+    const { data } = await api.post('/propietarios/con-mascota', payload)
     return data
   },
 

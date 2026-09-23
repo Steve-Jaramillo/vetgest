@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Search, Plus, Check } from 'lucide-react'
-import { mascotasService } from '../../services/mascotasService'
+import { AxiosError } from 'axios'
+import { mascotasService, type OwnerCreate } from '../../services/mascotasService'
 import { useDebounce } from '../../hooks/useDebounce'
 import { apiCache } from '../../services/cacheService'
 import { FieldError } from '../../hooks/useFormValidation.tsx'
@@ -30,6 +31,8 @@ export default function RegistroAtomicoPage() {
   })
   const [ownerErrors, setOwnerErrors] = useState<Record<string, string>>({})
   const [selectedOwner, setSelectedOwner] = useState<Owner | null>(null)
+  // Propietario NUEVO aún no persistido: se crea junto a la mascota en una sola llamada atómica
+  const [ownerDraft, setOwnerDraft] = useState<OwnerCreate | null>(null)
   const [petForm, setPetForm] = useState({
     name: '', species: 'dog', breed: '', sex: 'male',
     approximate_age: '', weight: 0, color: '', microchip_id: '',
@@ -53,6 +56,7 @@ export default function RegistroAtomicoPage() {
 
   const handleSelectOwner = (owner: Owner) => {
     setSelectedOwner(owner)
+    setOwnerDraft(null)
     setStep('pet')
   }
 
@@ -74,32 +78,50 @@ export default function RegistroAtomicoPage() {
     if (!ownerForm.address_sector.trim()) errs.address_sector = 'Sector requerido'
     setOwnerErrors(errs)
     if (Object.keys(errs).length > 0) return
-    try {
-      const owner = await mascotasService.createOwner({
-        ...ownerForm,
-        rut: formatRut(ownerForm.rut),
-        email: ownerForm.email || undefined,
-      })
-      setSelectedOwner(owner)
-      toast.success('Propietario registrado')
-      apiCache.clear('owners:')
-      setStep('pet')
-    } catch (err) { console.error(err); toast.error('Error al crear propietario. Revisa que el RUT tenga formato 12345678-9.') }
+    // No se persiste todavía: el propietario nuevo se crea junto a la mascota
+    // en la llamada atómica POST /propietarios/con-mascota al final del paso 2
+    setOwnerDraft({
+      ...ownerForm,
+      rut: formatRut(ownerForm.rut),
+      email: ownerForm.email || undefined,
+    })
+    setSelectedOwner(null)
+    setStep('pet')
   }
 
   const handleRegisterPet = async () => {
-    if (!selectedOwner) return
+    if (!selectedOwner && !ownerDraft) return
     if (!petForm.name.trim()) { toast.error('El nombre de la mascota es requerido'); return }
     try {
-      await mascotasService.createPet({ ...petForm, weight: petForm.weight || undefined, owner_id: selectedOwner.id })
+      if (selectedOwner) {
+        // Propietario existente: solo se registra la mascota
+        await mascotasService.createPet({ ...petForm, weight: petForm.weight || undefined, owner_id: selectedOwner.id })
+      } else if (ownerDraft) {
+        // Propietario nuevo: registro atómico de propietario + mascota en una sola llamada
+        await mascotasService.createOwnerWithPet({
+          propietario: ownerDraft,
+          mascota: { ...petForm, weight: petForm.weight || undefined },
+        })
+      }
       apiCache.clear('owners:')
       toast.success(`Mascota ${petForm.name} registrada exitosamente`)
       setPetForm({ name: '', species: 'dog', breed: '', sex: 'male', approximate_age: '', weight: 0, color: '', microchip_id: '', notes: '' })
       setStep('owner')
       setSelectedOwner(null)
+      setOwnerDraft(null)
       setSearchRut('')
       setSearchResult(null)
-    } catch { toast.error('Error al registrar mascota') }
+    } catch (err) {
+      const detail = (err as AxiosError<{ detail?: unknown }>).response?.data?.detail
+      // detail puede ser string (errores de negocio) o array de errores de validación (422)
+      const message = typeof detail === 'string'
+        ? detail
+        : Array.isArray(detail)
+          ? (detail[0] as { msg?: string } | undefined)?.msg
+          : undefined
+      toast.error(message || 'Error al registrar. La operación fue revertida y ningún dato persistió')
+      console.error(err)
+    }
   }
 
   return (
@@ -195,10 +217,10 @@ export default function RegistroAtomicoPage() {
         </div>
       )}
 
-      {step === 'pet' && selectedOwner && (
+      {step === 'pet' && (selectedOwner || ownerDraft) && (
         <div className="card space-y-4">
           <div className="bg-blue-50 p-3 rounded-lg border border-blue-200">
-            <p className="text-sm text-blue-800"><strong>Propietario:</strong> {selectedOwner.full_name} — {selectedOwner.rut}</p>
+            <p className="text-sm text-blue-800"><strong>Propietario:</strong> {selectedOwner?.full_name ?? ownerDraft?.full_name} — {selectedOwner?.rut ?? ownerDraft?.rut}{ownerDraft && ' (se registrará junto a la mascota)'}</p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
