@@ -14,6 +14,8 @@ export default function ProductosPage() {
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [showMovement, setShowMovement] = useState<{ productId: string; name: string } | null>(null)
+  const [moveMode, setMoveMode] = useState<'in' | 'out' | null>(null)
+  const [moveQty, setMoveQty] = useState('')
   const [form, setForm] = useState({ name: '', category: 'medicine', quantity: 0, unit: 'dosis', minimum_stock: 5, batch_number: '', supplier: '', notes: '' })
   const [statsData, setStatsData] = useState<{ total: number; low_stock: number; expired: number } | null>(null)
 
@@ -46,15 +48,35 @@ export default function ProductosPage() {
     } catch { toast.error('Error al crear') }
   }
 
+  const closeMovement = () => {
+    setShowMovement(null)
+    setMoveMode(null)
+    setMoveQty('')
+  }
+
+  const handleMoveSubmit = () => {
+    if (!moveMode) return
+    const qty = parseInt(moveQty, 10)
+    if (!Number.isInteger(qty) || qty <= 0) {
+      toast.error('Ingresa una cantidad entera positiva')
+      return
+    }
+    handleMovement(moveMode, qty, moveMode === 'in' ? 'Ingreso manual' : 'Salida manual')
+  }
+
   const handleMovement = async (type: string, quantity: number, reason: string) => {
     if (!showMovement) return
     const actualQty = type === 'expired'
       ? (products.find((p) => p.id === showMovement.productId)?.quantity ?? 1)
       : quantity
+    if (actualQty <= 0) {
+      toast('El producto no tiene stock que descartar', { icon: 'ℹ️' })
+      return
+    }
     try {
       await inventarioService.createMovement(showMovement.productId, { type, quantity: actualQty, reason })
       toast.success('Movimiento registrado')
-      setShowMovement(null)
+      closeMovement()
       load()
     } catch { toast.error('Error al registrar') }
   }
@@ -169,14 +191,43 @@ export default function ProductosPage() {
             </div>
       </Modal>
 
-      <Modal open={!!showMovement} onClose={() => setShowMovement(null)} title={showMovement ? `Movimiento: ${showMovement.name}` : ''} size="sm">
-            <p className="text-sm text-gray-500 mb-4">Selecciona el tipo de movimiento y cantidad</p>
-            <div className="space-y-3">
-              <button onClick={() => handleMovement('in', 1, 'Ingreso manual')} className="btn-primary w-full">+ Entrada (1 unidad)</button>
-              <button onClick={() => handleMovement('out', 1, 'Salida manual')} className="btn-secondary w-full">- Salida (1 unidad)</button>
-              <button onClick={() => handleMovement('expired', 1, 'Producto vencido')} className="btn-danger w-full">Marcar como Vencido</button>
-              <button onClick={() => setShowMovement(null)} className="btn-secondary w-full">Cancelar</button>
-            </div>
+      <Modal open={!!showMovement} onClose={closeMovement} title={showMovement ? `Movimiento: ${showMovement.name}` : ''} size="sm">
+            {!moveMode ? (
+              <>
+                <p className="text-sm text-gray-500 mb-4">Selecciona el tipo de movimiento</p>
+                <div className="space-y-3">
+                  <button onClick={() => { setMoveMode('in'); setMoveQty('') }} className="btn-primary w-full">+ Agregar stock</button>
+                  <button onClick={() => { setMoveMode('out'); setMoveQty('') }} className="btn-secondary w-full">- Quitar stock</button>
+                  <button onClick={() => handleMovement('expired', 1, 'Producto vencido')} className="btn-danger w-full">Marcar como Vencido</button>
+                  <button onClick={closeMovement} className="btn-secondary w-full">Cancelar</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-gray-500 mb-4">
+                  {moveMode === 'in' ? 'Agregar stock' : 'Quitar stock'} — <span className="font-medium">{showMovement?.name}</span>
+                </p>
+                <div className="space-y-3">
+                  <div>
+                    <label className="label">Cantidad</label>
+                    <input
+                      type="number"
+                      min={1}
+                      step={1}
+                      className="input"
+                      placeholder="Cantidad a mover"
+                      value={moveQty}
+                      autoFocus
+                      onChange={(e) => setMoveQty(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') handleMoveSubmit() }}
+                    />
+                  </div>
+                  <button onClick={handleMoveSubmit} className="btn-primary w-full">Confirmar movimiento</button>
+                  <button onClick={() => setMoveMode(null)} className="btn-secondary w-full">Volver</button>
+                  <button onClick={closeMovement} className="btn-secondary w-full">Cancelar</button>
+                </div>
+              </>
+            )}
       </Modal>
     </div>
   )

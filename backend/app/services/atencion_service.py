@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.atencion import Atencion, AtencionProducto
 from app.schemas.atencion import AtencionCreate
 from app.crud.producto import descontar_stock
+from app.crud.atencion import get_atencion
 
 
 async def crear_atencion_con_stock(
@@ -33,5 +34,7 @@ async def crear_atencion_con_stock(
             return None, error
 
     await db.commit()
-    await db.refresh(atencion)
+    # Recarga eager (selectinload) de mascota, veterinario y productos_usados:
+    # evita lazy loading en contexto async (MissingGreenlet) al construir la respuesta
+    atencion = await get_atencion(db, atencion.id)
     return atencion, None
