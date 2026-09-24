@@ -50,7 +50,7 @@ export default function LoginPage() {
                 id="email"
                 type="email"
                 className="input"
-                placeholder="admin@vetgest.cl"
+                placeholder="correo@ejemplo.cl"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoFocus

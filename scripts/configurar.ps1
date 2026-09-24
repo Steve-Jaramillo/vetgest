@@ -75,9 +75,8 @@ if ($LASTEXITCODE -eq 0) {
     Write-Host "      Error en migraciones. Ejecuta manual: alembic upgrade head" -ForegroundColor Red
 }
 
-Write-Host "[5/5] (OMITIDO) Poblando base de datos..." -ForegroundColor DarkGray
-Write-Host "      seed.py deshabilitado por seguridad (renombrado a seed.py.bak)." -ForegroundColor DarkGray
-Write-Host "      La DB debe poblarse manualmente o via migraciones/Alembic." -ForegroundColor DarkGray
+Write-Host "[5/5] Siguiente paso: crear el primer administrador" -ForegroundColor DarkGray
+Write-Host "      cd backend; python scripts/create_admin.py (interactivo e idempotente)" -ForegroundColor DarkGray
 
 # Volver
 Set-Location ..
@@ -100,4 +99,4 @@ Write-Host ""
 Write-Host "=== ACCESO ===" -ForegroundColor Green
 Write-Host "Frontend: http://localhost:5173"
 Write-Host "API:      http://localhost:8000/docs"
-Write-Host "Admin:    admin@vetgest.cl / Admin123!"
+Write-Host "Admin:    crea el primer administrador con: python scripts/create_admin.py"
