@@ -1,5 +1,6 @@
 from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
@@ -10,6 +11,7 @@ from app.schemas.atencion import (
     AtencionCreate, AtencionUpdate, AtencionResponse, AtencionList, ProductoUsadoResponse,
 )
 from app.services.atencion_service import crear_atencion_con_stock
+from app.services.pdf_service import generar_receta_pdf
 from app.dependencies.auth import get_current_user, require_role
 from app.models.usuario import Usuario, UserRole
 
@@ -88,6 +90,22 @@ async def get_atencion_by_id(
     if not atencion:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Atención no encontrada")
     return _atencion_to_response(atencion)
+
+
+@router.get("/{atencion_id}/pdf")
+async def descargar_receta_pdf(
+    atencion_id: str,
+    db: AsyncSession = Depends(get_db),
+    _: Usuario = Depends(require_role(UserRole.ADMIN, UserRole.VETERINARIAN)),
+):
+    pdf_bytes = await generar_receta_pdf(atencion_id, db)
+    if pdf_bytes is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Atención no encontrada")
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename=receta_{atencion_id[:8]}.pdf"},
+    )
 
 
 @router.patch("/{atencion_id}", response_model=AtencionResponse)

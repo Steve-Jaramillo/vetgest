@@ -44,4 +44,9 @@ export const atencionesService = {
     const { data } = await api.get('/atenciones/stats/overview')
     return data
   },
+
+  async downloadRecetaPdf(id: string): Promise<Blob> {
+    const { data } = await api.get(`/atenciones/${id}/pdf`, { responseType: 'blob' })
+    return data
+  },
 }

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft, Stethoscope, Syringe, Scissors } from 'lucide-react'
+import { ArrowLeft, Stethoscope, Syringe, Scissors, Download } from 'lucide-react'
 import { mascotasService } from '../../services/mascotasService'
 import { atencionesService } from '../../services/atencionesService'
+import { useAuthStore } from '../../stores/authStore'
 import { SkeletonCard, SkeletonLine } from '../../components/ui/Skeleton'
 import toast from 'react-hot-toast'
 import type { Pet, Consultation } from '../../types'
@@ -14,7 +15,28 @@ export default function FichaClinicaPage() {
   const [loading, setLoading] = useState(true)
   const [consultPage, setConsultPage] = useState(1)
   const [totalConsults, setTotalConsults] = useState(0)
+  const [downloadingId, setDownloadingId] = useState<string | null>(null)
   const consultLimit = 20
+  const user = useAuthStore((s) => s.user)
+  const canDownloadPdf = user?.role === 'admin' || user?.role === 'veterinarian'
+
+  const handleDescargarReceta = async (atencionId: string) => {
+    setDownloadingId(atencionId)
+    try {
+      const blob = await atencionesService.downloadRecetaPdf(atencionId)
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `receta_${atencionId.slice(0, 8)}.pdf`
+      link.click()
+      URL.revokeObjectURL(url)
+      toast.success('Receta descargada')
+    } catch {
+      toast.error('No se pudo generar la receta')
+    } finally {
+      setDownloadingId(null)
+    }
+  }
 
   useEffect(() => {
     if (!id) return
@@ -117,6 +139,16 @@ export default function FichaClinicaPage() {
                     <span className="font-medium text-sm capitalize">{c.type}</span>
                     <span className="text-xs text-gray-400">{new Date(c.date).toLocaleDateString('es-CL')}</span>
                   </div>
+                  {canDownloadPdf && (
+                    <button
+                      onClick={() => handleDescargarReceta(c.id)}
+                      disabled={downloadingId === c.id}
+                      className="btn-sm btn-secondary"
+                    >
+                      <Download size={14} />
+                      {downloadingId === c.id ? 'Generando…' : 'Descargar Receta'}
+                    </button>
+                  )}
                 </div>
                 <p className="text-sm text-gray-600"><strong>Diagnóstico:</strong> {c.diagnosis}</p>
                 {c.treatment && <p className="text-sm text-gray-600 mt-1"><strong>Tratamiento:</strong> {c.treatment}</p>}
