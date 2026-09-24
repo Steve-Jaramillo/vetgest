@@ -45,28 +45,33 @@ GRANT ALL PRIVILEGES ON DATABASE vetgest_db TO vetgest;
 ```powershell
 cd backend
 
-# Variables de entorno
+# 1. Variables de entorno
 Copy-Item .env.example .env
 # Editar .env con SECRET_KEY y credenciales reales de PostgreSQL
 
-# Entorno virtual
+# 2. Entorno virtual e instalación de dependencias
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 
-# Migraciones (no ejecutar seed.py en producción)
+# 3. Migraciones
 alembic upgrade head
-# seed.py fue deshabilitado por seguridad (ver backend/seed.py.bak)
 
-# Levantar API
+# 4. Crear el primer administrador (idempotente)
+python scripts/create_admin.py
+
+# 5. Levantar API
 uvicorn app.main:app --reload
 ```
 
 ### 3. Configurar el frontend
 
 ```powershell
-cd frontend
+# 6. Instalar dependencias
+cd ..\frontend
 npm install
+
+# 7. Levantar frontend
 npm run dev
 ```
 
@@ -82,7 +87,7 @@ Ubicados en `scripts/` (raíz del proyecto):
 
 | Script | Descripción |
 |--------|-------------|
-| `configurar.ps1` | Genera `backend/.env` y corre el seed (setup inicial Windows) |
+| `configurar.ps1` | Genera `backend/.env` (setup inicial Windows) |
 | `reset_pg_password.ps1` | Restablece la contraseña del usuario `vetgest` en PostgreSQL |
 | `restaurar_pg_hba.ps1` | Restaura `pg_hba.conf` tras modificaciones |
 | `scan_sql_injection.py` | Escanea el código en busca de posibles inyecciones SQL |
@@ -117,8 +122,9 @@ vetgest/
 │   │   ├── database.py    # Conexión PostgreSQL async
 │   │   └── main.py        # Entry point FastAPI
 │   ├── alembic/           # Migraciones versionadas
-│   ├── tests/             # pytest (70 tests)
-│   ├── seed.py            # Datos de prueba
+│   ├── tests/             # pytest (81 tests)
+│   ├── scripts/
+│   │   └── create_admin.py    # Bootstrap del primer administrador (idempotente)
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/
@@ -171,17 +177,21 @@ cd backend
 pytest -v
 ```
 
-Actualmente **70 tests** cubriendo: validadores (RUT/teléfono/email), CRUD de
+Actualmente **81 tests** cubriendo: validadores (RUT/teléfono/email), CRUD de
 propietarios, registro atómico, validaciones de atenciones (cost/follow_up) y
 protección de auto-degradación de admin.
 
-## Usuarios de Prueba (Seed)
+## Crear administrador inicial
 
-| Email | Contraseña | Rol |
-|-------|-----------|-----|
-| admin@vetgest.cl | Admin123! | Administrador |
-| vet@vetgest.cl | Vet123! | Veterinario |
-| asistente@vetgest.cl | Asistente123! | Asistente |
+Para una base de datos nueva, ejecutar desde `backend/`:
+
+```powershell
+python scripts/create_admin.py
+```
+
+El script solicita email, nombre y contraseña de forma interactiva. Es
+**idempotente**: si ya existe al menos un usuario con rol `admin`, avisa y
+termina sin modificar nada.
 
 ## Licencia
 
