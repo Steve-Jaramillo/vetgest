@@ -1,3 +1,5 @@
+import logging
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -8,6 +10,9 @@ from app.schemas.propietario import PropietarioCreate, RegistroAtomicoCreate
 from app.schemas.mascota import MascotaCreate
 from app.crud.propietario import get_propietario_by_rut
 from app.crud.mascota import get_mascota_by_microchip
+
+
+logger = logging.getLogger(__name__)
 
 
 async def registrar_propietario(db: AsyncSession, data: PropietarioCreate) -> tuple[Propietario | None, str | None]:
@@ -80,5 +85,6 @@ async def registrar_propietario_con_mascota(
         ).scalar_one()
         return (propietario, mascota), None
     except Exception:
+        logger.error("Error en registrar_propietario_con_mascota", exc_info=True)
         await db.rollback()
         return None, "Error interno al guardar: la operación fue revertida y ningún dato persistió"

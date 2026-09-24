@@ -126,6 +126,7 @@ async def update_propietario(
     propietario_id: str,
     data: PropietarioUpdate,
     db: AsyncSession = Depends(get_db),
+    _: Usuario = Depends(require_role(UserRole.ADMIN, UserRole.VETERINARIAN)),
 ):
     updated = await propietario_crud.update_propietario(db, propietario_id, data)
     if not updated:
@@ -137,6 +138,7 @@ async def update_propietario(
 async def delete_propietario(
     propietario_id: str,
     db: AsyncSession = Depends(get_db),
+    _: Usuario = Depends(require_role(UserRole.ADMIN)),
 ):
     if not await propietario_crud.delete_propietario(db, propietario_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No encontrado")

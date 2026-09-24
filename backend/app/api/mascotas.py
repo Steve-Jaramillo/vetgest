@@ -88,7 +88,7 @@ async def actualizar_mascota(
     mascota_id: str,
     data: MascotaUpdate,
     db: AsyncSession = Depends(get_db),
-    _: Usuario = Depends(require_role(UserRole.ADMIN, UserRole.VETERINARIAN, UserRole.ASSISTANT)),
+    _: Usuario = Depends(require_role(UserRole.ADMIN, UserRole.VETERINARIAN)),
 ):
     mascota, error = await actualizar_mascota(db, mascota_id, data)
     if error:
