@@ -37,6 +37,8 @@ backend/.pytest_cache/
 node_modules/
 frontend/dist/
 frontend/*tsbuildinfo
+*.tsbuildinfo
 
 # Logs
 *.log
+*.dump
