@@ -2,16 +2,15 @@ import sys
 import os
 import asyncio
 import random
+from datetime import datetime
 
-# Ruta para encontrar los módulos de la app
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from app.database import AsyncSessionLocal
 from app.models.propietario import Propietario
-from app.models.mascota import Mascota
+from app.models.mascota import Mascota, Species, Sex, PetStatus
 
 def generar_rut_aleatorio():
-    """Genera un RUT válido con su dígito verificador (Módulo 11)"""
     numero = random.randint(10000000, 25000000)
     suma = 0
     multiplicador = 2
@@ -20,42 +19,41 @@ def generar_rut_aleatorio():
         multiplicador = multiplicador + 1 if multiplicador < 7 else 2
     resto = suma % 11
     dv = 11 - resto
-    if dv == 11:
-        dv = 0
-    elif dv == 10:
-        dv = 'K'
+    if dv == 11: dv = 0
+    elif dv == 10: dv = 'K'
     return f"{numero}-{dv}"
 
 async def seed_owners_and_pets():
     print("Iniciando generación de 1000 dueños y mascotas...")
     async with AsyncSessionLocal() as db:
-        
         for i in range(1, 1001):
-            # 1. Crear Dueño
+            # 1. Crear Dueño (con los campos exactos de tu modelo)
             prop = Propietario(
-                rut=generar_rut_aleatorio(),
                 full_name=f"Dueño de Prueba {i}",
+                rut=generar_rut_aleatorio(),
                 email=f"dueno_{i}@correo.cl",
                 phone=f"+569{random.randint(10000000, 99999999)}",
-                address=f"Pasaje Ficticio {i}, Colbún",
-                commune="Colbún"
+                address_street=f"Calle Ficticia {i}",
+                address_number=str(random.randint(1, 999)),
+                address_sector=random.choice(["Centro", "Los Rulos", "Maule Norte", "Colbún Sur"]),
+                commune="Colbún",
+                region="Maule"
             )
             db.add(prop)
             
-            # 2. Crear Mascota vinculada al Dueño (usando relación si existe, o esperando el flush)
-            # Al usar 'propietario=prop', SQLAlchemy asigna la FK automáticamente
+            # 2. Crear Mascota (usando los Enums correctos)
             mascota = Mascota(
                 propietario=prop,
                 name=f"Mascota {i}",
-                species="perro" if i % 2 == 0 else "gato",
+                species=Species.DOG if i % 2 == 0 else Species.CAT,
                 breed="Mestizo",
-                sex="macho" if i % 2 == 0 else "hembra",
-                microchip_id=f"CHIP-{random.randint(100000, 999999)}-{i}", # Microchip único
-                status="activo"
+                sex=Sex.MALE if i % 2 == 0 else Sex.FEMALE,
+                microchip_id=f"CHIP-{random.randint(100000, 999999)}-{i}",
+                status=PetStatus.ACTIVE
             )
             db.add(mascota)
 
-            # Hacer commit en lotes de 100 para no saturar la memoria
+            # Commit en lotes para no colapsar la memoria
             if i % 100 == 0:
                 await db.commit()
                 print(f"✅ {i} registros insertados...")
