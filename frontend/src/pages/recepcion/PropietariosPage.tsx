@@ -10,8 +10,11 @@ import Modal from '../../components/ui/Modal'
 import Pagination from '../../components/ui/Pagination'
 import type { Owner, Pet } from '../../types'
 import toast from 'react-hot-toast'
+import { useAuthStore } from '../../stores/authStore'
 
 export default function PropietariosPage() {
+  const { user } = useAuthStore()
+  const isAdmin = user?.role === 'admin'
   const [owners, setOwners] = useState<Owner[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -126,7 +129,9 @@ export default function PropietariosPage() {
                   <td className="px-4 py-3 text-right">
                     <button onClick={() => { setPetsModal({ owner: o, pets: [], loading: true }); mascotasService.getOwnerPets(o.id, 1, 50).then(r => setPetsModal(prev => prev ? { ...prev, pets: r.items, loading: false } : null)).catch(() => { setPetsModal(prev => prev ? { ...prev, loading: false } : null); toast.error('Error al cargar mascotas') }) }} className="btn btn-sm btn-secondary mr-1" title="Ver mascotas"><Eye size={16} /></button>
                     <button onClick={() => openEdit(o)} className="btn btn-sm btn-secondary mr-1" title="Editar"><Pencil size={16} /></button>
-                    <button onClick={() => handleDelete(o.id, o.full_name)} className="btn btn-sm btn-danger" title="Eliminar"><Trash2 size={16} /></button>
+                    {isAdmin && (
+                      <button onClick={() => handleDelete(o.id, o.full_name)} className="btn btn-sm btn-danger" title="Eliminar"><Trash2 size={16} /></button>
+                    )}
                   </td>
                 </tr>
               ))}
