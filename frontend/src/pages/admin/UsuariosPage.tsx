@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useState } from 'react'
-import { Plus, Pencil, Trash2, Search, Power, RotateCcw } from 'lucide-react'
+import { Plus, Pencil, Trash2, Search, Power, RotateCcw, Eye, EyeOff } from 'lucide-react'
 import { adminService } from '../../services/adminService'
 import { useDebounce } from '../../hooks/useDebounce'
 import { SkeletonTable } from '../../components/ui/Skeleton'
@@ -25,6 +25,7 @@ export default function UsuariosPage() {
   const [editingUser, setEditingUser] = useState<User | null>(null)
   const [formData, setFormData] = useState({ email: '', password: '', full_name: '', role: 'assistant' as string })
   const [formErrors, setFormErrors] = useState<Record<string, string>>({})
+  const [showPassword, setShowPassword] = useState(false)
   const debouncedSearch = useDebounce(search, 400)
   const limit = 10
 
@@ -108,6 +109,7 @@ export default function UsuariosPage() {
   const openCreate = () => {
     setEditingUser(null)
     setFormData({ email: '', password: '', full_name: '', role: 'assistant' })
+    setShowPassword(false)
     setShowModal(true)
   }
 
@@ -209,7 +211,27 @@ export default function UsuariosPage() {
               </div>
               <div>
                 <label className="label">{editingUser ? 'Nueva Contraseña (dejar vacío para mantener)' : 'Contraseña'} <span className="text-red-500">*</span></label>
-                <input type="password" className={`input ${formErrors.password ? 'border-red-400' : ''}`} value={formData.password} onChange={(e) => { setFormData({ ...formData, password: e.target.value }); setFormErrors((p) => { const n = { ...p }; delete n.password; return n }) }} required={!editingUser} />
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    className={`input ${formErrors.password ? 'border-red-400' : ''} pr-10`}
+                    value={formData.password}
+                    onChange={(e) => { setFormData({ ...formData, password: e.target.value }); setFormErrors((p) => { const n = { ...p }; delete n.password; return n }) }}
+                    required={!editingUser}
+                  />
+                  <button
+                    type="button"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
+                    onMouseDown={() => setShowPassword(true)}
+                    onMouseUp={() => setShowPassword(false)}
+                    onMouseLeave={() => setShowPassword(false)}
+                    onTouchStart={() => setShowPassword(true)}
+                    onTouchEnd={() => setShowPassword(false)}
+                    aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
                 <FieldError message={formErrors.password} />
               </div>
               <div>
