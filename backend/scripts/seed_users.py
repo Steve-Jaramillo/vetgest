@@ -1,5 +1,11 @@
+import sys
+import os
 import asyncio
 import random
+
+# Esto le dice a Python que busque en la carpeta backend/ (un nivel arriba de scripts/)
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+
 from app.database import AsyncSessionLocal
 from app.models.usuario import Usuario, UserRole
 from app.utils.security import get_password_hash
