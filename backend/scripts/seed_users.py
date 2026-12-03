@@ -1,20 +1,19 @@
 import sys
 import os
 import asyncio
-import random
 
-# Esto le dice a Python que busque en la carpeta backend/ (un nivel arriba de scripts/)
+# Esto le dice a Python que busque en la carpeta backend/
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from app.database import AsyncSessionLocal
 from app.models.usuario import Usuario, UserRole
-from app.utils.security import get_password_hash
+from app.utils.security import hash_password # <-- CORREGIDO
 
 async def seed_users():
     print("Iniciando generación de 1000 usuarios...")
     async with AsyncSessionLocal() as db:
         # Contraseña por defecto para todos: "Password123!"
-        hashed_password = get_password_hash("Password123!")
+        hashed_password = hash_password("Password123!")
         
         roles = [UserRole.ASSISTANT, UserRole.VETERINARIAN, UserRole.ADMIN]
         
