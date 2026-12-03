@@ -44,7 +44,7 @@ export default function NuevaAtencionPage() {
   const handleSubmit = async () => {
     const errs: Record<string, string> = {}
     if (!selectedPet) errs.pet = 'Selecciona una mascota'
-    if (!form.anamnesis.trim()) errs.anamnesis = 'La anamnesis es requerida'
+    if (!form.anamnesis.trim()) errs.anamnesis = 'El motivo de consulta es requerido'
     if (!form.diagnosis.trim()) errs.diagnosis = 'El diagnóstico es requerido'
     setFieldErrors(errs)
     if (Object.keys(errs).length > 0 || !selectedPet) return
@@ -174,7 +174,7 @@ export default function NuevaAtencionPage() {
           </div>
 
           <div>
-            <label className="label">Anamnesis <span className="text-red-500">*</span></label>
+            <label className="label">Motivo de Consulta <span className="text-red-500">*</span></label>
             <textarea className={`input ${fieldErrors.anamnesis ? 'border-red-400 focus:ring-red-500' : ''}`} rows={3} placeholder="Motivo de consulta, historia del paciente, síntomas..." value={form.anamnesis} onChange={(e) => { setForm({ ...form, anamnesis: e.target.value }); setFieldErrors((prev) => { const n = { ...prev }; delete n.anamnesis; return n }) }} required />
             <FieldError message={fieldErrors.anamnesis} />
           </div>
