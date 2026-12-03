@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useState } from 'react'
-import { Plus, Pencil, Trash2, Search } from 'lucide-react'
+import { Plus, Pencil, Trash2, Search, Power, RotateCcw } from 'lucide-react'
 import { adminService } from '../../services/adminService'
 import { useDebounce } from '../../hooks/useDebounce'
 import { SkeletonTable } from '../../components/ui/Skeleton'
@@ -9,14 +9,19 @@ import Modal from '../../components/ui/Modal'
 import Pagination from '../../components/ui/Pagination'
 import type { User } from '../../types'
 import toast from 'react-hot-toast'
+import { useAuthStore } from '../../stores/authStore'
 
 export default function UsuariosPage() {
+  const { user: currentUser } = useAuthStore()
   const [users, setUsers] = useState<User[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
+  const [showConfirmModal, setShowConfirmModal] = useState(false)
+  const [confirmAction, setConfirmAction] = useState<'activate' | 'deactivate' | null>(null)
+  const [confirmUser, setConfirmUser] = useState<User | null>(null)
   const [editingUser, setEditingUser] = useState<User | null>(null)
   const [formData, setFormData] = useState({ email: '', password: '', full_name: '', role: 'assistant' as string })
   const [formErrors, setFormErrors] = useState<Record<string, string>>({})
@@ -67,13 +72,37 @@ export default function UsuariosPage() {
     setShowModal(true)
   }
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('¿Desactivar este usuario?')) return
+  const handleActivate = async (id: string) => {
     try {
-      await adminService.deleteUser(id)
-      toast.success('Usuario desactivado')
+      await adminService.activateUser(id)
+      toast.success('Usuario activado')
       loadUsers()
-    } catch { toast.error('Error al desactivar usuario') }
+    } catch { toast.error('Error al activar usuario') }
+  }
+
+  const openConfirmModal = (action: 'activate' | 'deactivate', user: User) => {
+    setConfirmAction(action)
+    setConfirmUser(user)
+    setShowConfirmModal(true)
+  }
+
+  const handleConfirmAction = async () => {
+    if (!confirmUser || !confirmAction) return
+    try {
+      if (confirmAction === 'deactivate') {
+        await adminService.deleteUser(confirmUser.id)
+        toast.success('Usuario desactivado')
+      } else {
+        await adminService.activateUser(confirmUser.id)
+        toast.success('Usuario activado')
+      }
+      loadUsers()
+    } catch { toast.error(`Error al ${confirmAction === 'deactivate' ? 'desactivar' : 'activar'} usuario`) }
+    finally {
+      setShowConfirmModal(false)
+      setConfirmAction(null)
+      setConfirmUser(null)
+    }
   }
 
   const openCreate = () => {
@@ -134,9 +163,27 @@ export default function UsuariosPage() {
                     <button onClick={() => handleEdit(u)} className="btn btn-sm btn-secondary mr-2">
                       <Pencil size={14} />
                     </button>
-                    <button onClick={() => handleDelete(u.id)} className="btn btn-sm btn-danger">
-                      <Trash2 size={14} />
-                    </button>
+                    {u.is_active ? (
+                      // Usuario activo: botón desactivar (solo si no es el admin actual)
+                      currentUser?.id !== u.id ? (
+                        <button
+                          onClick={() => openConfirmModal('deactivate', u)}
+                          className="btn btn-sm btn-danger"
+                          title="Desactivar"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      ) : null
+                    ) : (
+                      // Usuario inactivo: botón activar
+                      <button
+                        onClick={() => openConfirmModal('activate', u)}
+                        className="btn btn-sm btn-success"
+                        title="Activar"
+                      >
+                        <RotateCcw size={14} />
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -178,6 +225,33 @@ export default function UsuariosPage() {
                 <button onClick={handleSubmit} className="btn-primary">{editingUser ? 'Actualizar' : 'Crear'}</button>
               </div>
             </div>
+      </Modal>
+
+      {/* Modal de confirmación para activar/desactivar */}
+      <Modal
+        open={showConfirmModal}
+        onClose={() => { setShowConfirmModal(false); setConfirmAction(null); setConfirmUser(null); }}
+        title={confirmAction === 'deactivate' ? '¿Desactivar usuario?' : '¿Activar usuario?'}
+        size="sm"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-gray-600">
+            {confirmAction === 'deactivate'
+              ? `¿Estás seguro de que deseas desactivar a <strong>${confirmUser?.full_name}</strong>? El usuario no podrá iniciar sesión, pero sus registros se mantendrán.`
+              : `¿Estás seguro de que deseas activar a <strong>${confirmUser?.full_name}</strong>? El usuario podrá volver a iniciar sesión en el sistema.`}
+          </p>
+          <div className="flex justify-end gap-3 pt-2">
+            <button onClick={() => { setShowConfirmModal(false); setConfirmAction(null); setConfirmUser(null); }} className="btn-secondary">
+              Cancelar
+            </button>
+            <button
+              onClick={handleConfirmAction}
+              className={`btn ${confirmAction === 'deactivate' ? 'btn-danger' : 'btn-success'}`}
+            >
+              {confirmAction === 'deactivate' ? 'Desactivar' : 'Activar'}
+            </button>
+          </div>
+        </div>
       </Modal>
     </div>
   )

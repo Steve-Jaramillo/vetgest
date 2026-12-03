@@ -20,4 +20,9 @@ export const adminService = {
   async deleteUser(id: string): Promise<void> {
     await api.delete(`/admin/usuarios/${id}`)
   },
+
+  async activateUser(id: string): Promise<User> {
+    const { data } = await api.patch(`/admin/usuarios/${id}`, { is_active: true })
+    return data
+  },
 }
