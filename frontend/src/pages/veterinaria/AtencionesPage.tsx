@@ -107,7 +107,7 @@ export default function AtencionesPage() {
                   <td className="px-4 py-3"><span className="badge bg-blue-100 text-blue-700">{typeLabels[c.type] || c.type}</span></td>
                   <td className="px-4 py-3 text-sm text-gray-600 max-w-xs truncate">{c.diagnosis}</td>
                   <td className="px-4 py-3 text-sm text-gray-600">{c.veterinarian_name || '—'}</td>
-                  <td className="px-4 py-3 text-sm text-gray-700 text-right">{c.cost ? `$${c.cost.toLocaleString('es-CL')}` : '—'}</td>
+                  <td className="px-4 py-3 text-sm text-gray-700 text-right">{c.cost ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(c.cost) : '—'}</td>
                 </tr>
               ))}
             </tbody>

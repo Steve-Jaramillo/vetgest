@@ -9,7 +9,7 @@ import clsx from 'clsx'
 
 const navigation = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin'] },
-  { to: '/recepcion/propietarios', label: 'Propietarios', icon: Users, roles: ['admin', 'veterinarian', 'assistant'] },
+  { to: '/recepcion/propietarios', label: 'Dueños', icon: Users, roles: ['admin', 'veterinarian', 'assistant'] },
   { to: '/recepcion/registro', label: 'Registro Rápido', icon: PawPrint, roles: ['admin', 'assistant'] },
   { to: '/veterinaria/atenciones', label: 'Atenciones', icon: Stethoscope, roles: ['admin', 'veterinarian'] },
   { to: '/inventario/productos', label: 'Inventario', icon: Package, roles: ['admin', 'veterinarian'] },

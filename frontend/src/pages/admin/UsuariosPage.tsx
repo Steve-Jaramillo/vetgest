@@ -169,7 +169,7 @@ export default function UsuariosPage() {
                 <label className="label">Rol</label>
                 <select className="input" value={formData.role} onChange={(e) => setFormData({ ...formData, role: e.target.value })}>
                   <option value="admin">Admin</option>
-                  <option value="veterinarian">Veterinario</option>
+                  <option value="veterinarian">Veterinario/a</option>
                   <option value="assistant">Asistente</option>
                 </select>
               </div>

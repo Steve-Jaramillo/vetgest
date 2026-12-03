@@ -31,7 +31,7 @@ export default function DashboardPage() {
 
   const cards = [
     { label: 'Mascotas', value: data.pets.total, sub: `${data.pets.this_month} nuevos este mes`, icon: PawPrint, gradient: 'from-blue-500 to-blue-600', bgLight: 'bg-blue-50' },
-    { label: 'Propietarios', value: data.owners.total, sub: 'Registrados en el sistema', icon: Users, gradient: 'from-emerald-500 to-emerald-600', bgLight: 'bg-emerald-50' },
+    { label: 'Dueños', value: data.owners.total, sub: 'Registrados en el sistema', icon: Users, gradient: 'from-emerald-500 to-emerald-600', bgLight: 'bg-emerald-50' },
     { label: 'Atenciones', value: data.consultations.total, sub: `${data.consultations.this_month} realizadas este mes`, icon: Activity, gradient: 'from-violet-500 to-violet-600', bgLight: 'bg-violet-50' },
     { label: 'Stock Bajo', value: data.low_stock_items, sub: data.low_stock_items > 0 ? 'Requiere reposición' : 'Sin alertas', icon: AlertTriangle, gradient: data.low_stock_items > 0 ? 'from-red-500 to-red-600' : 'from-gray-400 to-gray-500', bgLight: data.low_stock_items > 0 ? 'bg-red-50' : 'bg-gray-50', alert: data.low_stock_items > 0 },
   ]
@@ -115,7 +115,7 @@ export default function DashboardPage() {
               <div className="p-3 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow group-hover:shadow-lg transition-shadow">
                 <Users size={22} />
               </div>
-              <span className="text-sm font-medium text-emerald-800">Propietarios</span>
+              <span className="text-sm font-medium text-emerald-800">Dueños</span>
             </Link>
             <Link to="/inventario/productos" className="flex flex-col items-center gap-2 p-4 bg-gradient-to-br from-amber-50 to-amber-100/50 rounded-xl border border-amber-200 hover:shadow-md hover:border-amber-300 transition-all text-center group">
               <div className="p-3 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 text-white shadow group-hover:shadow-lg transition-shadow">

@@ -70,7 +70,7 @@ export default function PropietariosPage() {
     setSaving(true)
     try {
       await mascotasService.updateOwner(editingOwner.id, { ...editForm, email: editForm.email || undefined, rut: editForm.rut || undefined })
-      toast.success('Propietario actualizado')
+      toast.success('Dueño actualizado')
       setEditingOwner(null)
       apiCache.clear('owners:')
       load()
@@ -82,12 +82,12 @@ export default function PropietariosPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Propietarios</h1>
+          <h1 className="text-2xl font-bold text-gray-900">Dueños</h1>
           <p className="text-gray-500 mt-1">{total} registrados</p>
         </div>
         <Link to="/recepcion/registro" className="btn-primary px-6 py-3 text-base shadow-lg shadow-primary-600/20 hover:shadow-primary-600/30">
           <Plus size={20} />
-          Nuevo Propietario
+          Nuevo Dueño
         </Link>
       </div>
 
@@ -168,7 +168,7 @@ export default function PropietariosPage() {
         )}
       </Modal>
 
-      <Modal open={!!editingOwner} onClose={() => setEditingOwner(null)} title="Editar Propietario" size="lg">
+      <Modal open={!!editingOwner} onClose={() => setEditingOwner(null)} title="Editar Dueño" size="lg">
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div className="col-span-2">

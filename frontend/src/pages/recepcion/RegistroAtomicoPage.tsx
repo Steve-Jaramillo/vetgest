@@ -48,7 +48,7 @@ export default function RegistroAtomicoPage() {
         setSearchResult(res.items[0])
       } else {
         setSearchResult(null)
-        toast('Propietario no encontrado. Completa el formulario.', { icon: 'ℹ️' })
+        toast('Dueño no encontrado. Completa el formulario.', { icon: 'ℹ️' })
       }
     } catch { toast.error('Error al buscar'); console.error('Error al buscar propietario por RUT') }
     setLoading(false)
@@ -131,10 +131,10 @@ export default function RegistroAtomicoPage() {
         <p className="text-gray-500 mt-1">Registra un propietario y su mascota en un solo flujo</p>
       </div>
 
-      <div className="flex items-center gap-2 text-sm">
+          <div className="flex items-center gap-2 text-sm">
         <div className={`flex items-center gap-2 ${step === 'owner' ? 'text-primary-600 font-semibold' : 'text-green-600'}`}>
           {step === 'pet' ? <Check size={16} /> : <span className="w-6 h-6 rounded-full bg-primary-600 text-white flex items-center justify-center text-xs font-bold">1</span>}
-          Propietario
+          Dueño
         </div>
         <div className="flex-1 h-px bg-gray-300" />
         <div className={`flex items-center gap-2 ${step === 'pet' ? 'text-primary-600 font-semibold' : 'text-gray-400'}`}>
@@ -169,7 +169,7 @@ export default function RegistroAtomicoPage() {
 
           <div className="border-t pt-4">
             <h3 className="font-medium text-gray-700 mb-4">
-              {searchResult ? 'o registra un nuevo propietario' : 'Registrar Nuevo Propietario'}
+              {searchResult ? 'o registra un nuevo dueño' : 'Registrar Nuevo Dueño'}
             </h3>
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2">
@@ -211,7 +211,7 @@ export default function RegistroAtomicoPage() {
             </div>
             <button onClick={handleCreateOwner} className="btn-primary mt-4 w-full">
               <Plus size={18} />
-              Registrar Propietario y Continuar
+              Registrar Dueño y Continuar
             </button>
           </div>
         </div>
@@ -220,7 +220,7 @@ export default function RegistroAtomicoPage() {
       {step === 'pet' && (selectedOwner || ownerDraft) && (
         <div className="card space-y-4">
           <div className="bg-blue-50 p-3 rounded-lg border border-blue-200">
-            <p className="text-sm text-blue-800"><strong>Propietario:</strong> {selectedOwner?.full_name ?? ownerDraft?.full_name} — {selectedOwner?.rut ?? ownerDraft?.rut}{ownerDraft && ' (se registrará junto a la mascota)'}</p>
+            <p className="text-sm text-blue-800"><strong>Dueño:</strong> {selectedOwner?.full_name ?? ownerDraft?.full_name} — {selectedOwner?.rut ?? ownerDraft?.rut}{ownerDraft && ' (se registrará junto a la mascota)'}</p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
