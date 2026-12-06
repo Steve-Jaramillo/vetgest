@@ -1,89 +1,47 @@
-"""Bootstrap del primer usuario administrador de VetGest.
-
-Uso:  cd backend && python scripts/create_admin.py
-
-- Idempotente: si ya existe al menos un usuario con rol 'admin',
-  avisa y termina sin modificar nada.
-- Interactivo: solicita email, nombre y contraseña (con confirmación,
-  oculta) por stdin.
-"""
 import asyncio
-import getpass
+import os
 import sys
-from pathlib import Path
+import getpass
+from sqlalchemy import select
 
-# Permite importar el paquete 'app' ejecutando desde backend/
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
-# Fix para Windows: solo necesario en Python < 3.14
-# (en 3.14+ el event loop por defecto ya es seguro para asyncpg y
-# WindowsSelectorEventLoopPolicy está deprecado, remoción en 3.16)
-if sys.platform == "win32" and sys.version_info < (3, 14):
-    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+from app.database import AsyncSessionLocal
+from app.models.usuario import Usuario, UserRole
+from app.utils.security import hash_password
 
-from sqlalchemy import select, func            # noqa: E402
-from sqlalchemy.exc import IntegrityError      # noqa: E402
+async def create_admin():
+    print("Verificando si existe un administrador...")
+    async with AsyncSessionLocal() as db:
+        result = await db.execute(select(Usuario).where(Usuario.role == UserRole.ADMIN))
+        if result.scalars().first():
+            print("✅ Ya existe un administrador. No se harán cambios.")
+            return
 
-from app.database import AsyncSessionLocal, engine       # noqa: E402
-from app.models.usuario import Usuario, UserRole         # noqa: E402
-from app.schemas.usuario import UsuarioCreate            # noqa: E402
-from app.utils.security import hash_password             # noqa: E402
+        print("🔴 No hay administradores. Creando uno nuevo...")
+        
+        # Si estamos en producción (Render), usa datos por defecto
+        if os.getenv("ENVIRONMENT") == "production":
+            email = "admin@vetgest.cl"
+            password = "Admin123!"
+            full_name = "Administrador VetGest"
+            print(f"Entorno de producción detectado. Creando admin automático: {email}")
+        else:
+            # Si estamos en local, te pregunta
+            email = input("Email del admin: ")
+            full_name = input("Nombre completo: ")
+            password = getpass.getpass("Contraseña: ")
 
-
-async def main() -> None:
-    try:
-        async with AsyncSessionLocal() as db:
-            # 1+2. Idempotencia: si ya existe un admin, no se hace nada
-            result = await db.execute(
-                select(func.count(Usuario.id)).where(Usuario.role == UserRole.ADMIN)
-            )
-            if (result.scalar() or 0) > 0:
-                print("Ya existe al menos un usuario administrador. No se modificó nada.")
-                return
-
-            # 3. Datos por stdin
-            print("=== Creación del primer usuario administrador ===")
-            email = input("Email: ").strip()
-            full_name = input("Nombre completo: ").strip()
-            password = getpass.getpass("Contraseña (mín. 8 caracteres): ")
-            confirm = getpass.getpass("Confirma la contraseña: ")
-
-            # 4. Confirmación de contraseña
-            if password != confirm:
-                print("Error: las contraseñas no coinciden.")
-                return
-
-            # 5. Validar con el mismo schema que usa la API
-            try:
-                data = UsuarioCreate(
-                    email=email, full_name=full_name, password=password, role=UserRole.ADMIN
-                )
-            except ValueError as exc:
-                print(f"Error de validación: {exc}")
-                return
-
-            # 6+7. Insertar con el mismo método de hash que el CRUD
-            usuario = Usuario(
-                email=data.email,
-                password_hash=hash_password(data.password),
-                full_name=data.full_name,
-                role=UserRole.ADMIN,
-                is_active=True,
-            )
-            db.add(usuario)
-            try:
-                await db.commit()
-            except IntegrityError:
-                await db.rollback()
-                print(f"Error: ya existe un usuario con el email '{email}'.")
-                return
-
-            # 8. Confirmación
-            print(f"Administrador creado exitosamente: {usuario.email}")
-    finally:
-        # dispose() dentro del event loop activo (fuera causaría RuntimeError: loop cerrado)
-        await engine.dispose()
-
+        admin = Usuario(
+            email=email,
+            password_hash=hash_password(password),
+            full_name=full_name,
+            role=UserRole.ADMIN,
+            is_active=True
+        )
+        db.add(admin)
+        await db.commit()
+        print("✅ Administrador creado con éxito.")
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(create_admin())
