@@ -48,7 +48,8 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 # Security middleware (solo en producción)
 if os.getenv("ENVIRONMENT") == "production":
     app.add_middleware(HTTPSRedirectMiddleware)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["vetgest.onrender.com", "vetgest.vercel.app"])
+    # Permitir cualquier subdominio de onrender y vercel
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["*.onrender.com", "*.vercel.app", "localhost"])
 
 # Middleware y configuración
 app.add_middleware(
