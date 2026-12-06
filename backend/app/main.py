@@ -1,5 +1,6 @@
 import asyncio
 import sys
+import os
 from pathlib import Path
 from contextlib import asynccontextmanager
 
@@ -8,6 +9,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.middleware.httpsredirect import HTTPSRedirectMiddleware
 
 from app.config import get_settings
 from app.database import engine
@@ -41,6 +44,11 @@ app = FastAPI(
 # Rate limit state y handler para 429 Too Many Requests
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# Security middleware (solo en producción)
+if os.getenv("ENVIRONMENT") == "production":
+    app.add_middleware(HTTPSRedirectMiddleware)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["vetgest.onrender.com", "vetgest.vercel.app"])
 
 # Middleware y configuración
 app.add_middleware(
