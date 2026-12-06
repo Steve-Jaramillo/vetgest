@@ -59,6 +59,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+os.makedirs(settings.upload_dir, exist_ok=True)
+
 # Montar archivos estáticos
 app.mount("/static", StaticFiles(directory=settings.upload_dir), name="static")
 
