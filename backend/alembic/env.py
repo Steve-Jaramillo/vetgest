@@ -1,5 +1,6 @@
 import sys
 import os
+import re  # <-- Importamos re para limpiar la URL
 from pathlib import Path
 from logging.config import fileConfig
 from sqlalchemy import create_engine, pool
@@ -11,7 +12,7 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Get database URL from environment variable or settings
+# Obtener database URL
 database_url = os.environ.get("DATABASE_URL")
 if not database_url:
     try:
@@ -20,22 +21,25 @@ if not database_url:
     except Exception:
         database_url = os.environ.get("DATABASE_URL_SYNC", config.get_main_option("sqlalchemy.url"))
 
-# For Neon/PostgreSQL, ensure we use the correct driver
-# If using asyncpg in the app, convert to psycopg2 for Alembic sync operations
+# Convertir a psycopg2 (sync)
 if database_url and database_url.startswith("postgresql+asyncpg://"):
     database_url = database_url.replace("postgresql+asyncpg://", "postgresql://")
+
+# Limpiar parámetros conflictivos para psycopg2
+if database_url:
+    # Quitamos 'channel_binding' porque puede dar problemas de sintaxis
+    database_url = re.sub(r'[?&]channel_binding=[^&]*', '', database_url)
+    database_url = database_url.rstrip('?&')
 
 from app.database import Base
 from app.models import *  # noqa: F401, F403
 
 target_metadata = Base.metadata
 
-
 def run_migrations_offline() -> None:
     context.configure(url=database_url, target_metadata=target_metadata, literal_binds=True, dialect_opts={"paramstyle": "named"})
     with context.begin_transaction():
         context.run_migrations()
-
 
 def run_migrations_online() -> None:
     connectable = create_engine(database_url, poolclass=pool.NullPool)
@@ -43,7 +47,6 @@ def run_migrations_online() -> None:
         context.configure(connection=connection, target_metadata=target_metadata)
         with context.begin_transaction():
             context.run_migrations()
-
 
 if context.is_offline_mode():
     run_migrations_offline()

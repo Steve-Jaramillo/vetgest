@@ -1,11 +1,24 @@
+import re
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import declarative_base
 from app.config import get_settings
 
 settings = get_settings()
 
-# Motor asíncrono
-engine = create_async_engine(settings.database_url, echo=False, future=True)
+# 1. Limpiar la URL de parámetros que asyncpg no entiende (sslmode, channel_binding)
+database_url = settings.database_url
+if database_url:
+    database_url = re.sub(r'[?&]sslmode=[^&]*', '', database_url)
+    database_url = re.sub(r'[?&]channel_binding=[^&]*', '', database_url)
+    database_url = database_url.rstrip('?&') # Evitar dejar un '?' colgando
+
+# 2. Crear el motor asíncrono y forzar SSL
+engine = create_async_engine(
+    database_url, 
+    echo=False, 
+    future=True,
+    connect_args={"ssl": True} # <-- Requerido por asyncpg para conectar a Neon
+)
 
 # Factory para sesiones
 AsyncSessionLocal = async_sessionmaker(
