@@ -41,8 +41,8 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-white">VetGest</h1>
-          <p className="text-primary-200 mt-2">Sistema de Gestión Veterinaria Municipal</p>
-          <p className="text-primary-300 text-sm">Colbún, Región del Maule</p>
+          <p className="text-primary-200 mt-2">Sistema de Gestión Veterinaria</p>
+          <p className="text-primary-300 text-sm">Santiago, Chile</p>
         </div>
 
         <div className="bg-white rounded-2xl shadow-xl p-8">
@@ -97,7 +97,7 @@ export default function LoginPage() {
         </div>
 
         <p className="text-center text-primary-300 text-xs mt-4">
-          © {new Date().getFullYear()} Municipalidad de Colbún
+          © {new Date().getFullYear()} VetGest
         </p>
       </div>
     </div>

@@ -27,7 +27,7 @@ class Propietario(Base):
     address_street: Mapped[str] = mapped_column("address_street", String(255), nullable=False)
     address_number: Mapped[str] = mapped_column("address_number", String(20), nullable=False)
     address_sector: Mapped[str] = mapped_column("address_sector", String(255), nullable=False)
-    commune: Mapped[str] = mapped_column(String(100), nullable=False, default="Colbún")
+    commune: Mapped[str] = mapped_column(String(100), nullable=False, default="Santiago")
     region: Mapped[str] = mapped_column(String(100), nullable=False, default="Maule")
     latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     longitude: Mapped[float | None] = mapped_column(Float, nullable=True)

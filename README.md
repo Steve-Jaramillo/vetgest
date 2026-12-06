@@ -1,8 +1,6 @@
-# VetGest 🐾 — Sistema de Gestión Veterinaria Municipal
+# VetGest 🐾 — Sistema de Gestión Veterinaria
 
-**Colbún, Región del Maule — Chile**
-
-Sistema web para la gestión integral de la veterinaria municipal, diseñado bajo
+Sistema web para la gestión integral de clínicas veterinarias, diseñado bajo
 principios de Clean Architecture, SOLID y buenas prácticas de desarrollo
 profesional. MVP desplegado de forma **nativa** (sin Docker).
 
@@ -116,19 +114,7 @@ vetgest/
 │   │   │   ├── reporte_service.py
 │   │   │   └── pdf_service.py          # generación de recetas
 │   │   ├── models/        # Modelos SQLAlchemy
-│   │   │   ├── atencion.py
-│   │   │   ├── mascota.py
-│   │   │   ├── movimiento_stock.py
-│   │   │   ├── producto.py
-│   │   │   ├── propietario.py
-│   │   │   └── usuario.py
 │   │   ├── schemas/       # Schemas Pydantic (validación de payloads)
-│   │   │   ├── atencion.py
-│   │   │   ├── mascota.py
-│   │   │   ├── movimiento_stock.py
-│   │   │   ├── producto.py
-│   │   │   ├── propietario.py
-│   │   │   └── usuario.py
 │   │   ├── utils/         # security (JWT/bcrypt), validators (RUT/phone)
 │   │   ├── dependencies/  # auth (get_current_user, require_role)
 │   │   ├── config.py      # Configuración centralizada (pydantic-settings)
@@ -144,16 +130,7 @@ vetgest/
 │   │   ├── components/    # Componentes React
 │   │   ├── pages/         # Páginas por módulo (recepción/veterinaria/admin)
 │   │   ├── services/      # API clients (Axios)
-│   │   │   ├── adminService.ts
-│   │   │   ├── api.ts
-│   │   │   ├── atencionesService.ts
-│   │   │   ├── authService.ts
-│   │   │   ├── cacheService.ts
-│   │   │   ├── inventarioService.ts
-│   │   │   └── mascotasService.ts
 │   │   ├── stores/        # Estado global (Zustand)
-│   │   │   ├── authStore.ts
-│   │   │   └── uiStore.ts
 │   │   └── types/         # TypeScript interfaces
 │   ├── package.json
 │   └── vite.config.ts
@@ -217,4 +194,4 @@ termina sin modificar nada.
 
 ## Licencia
 
-Uso exclusivo para la Municipalidad de Colbún.
+Proyecto de código abierto bajo licencia MIT.

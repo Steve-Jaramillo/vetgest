@@ -1,8 +1,7 @@
 """Generación de PDF — receta veterinaria (xhtml2pdf).
 
-Documento municipal: membrete de la DMAO, datos del tutor y del paciente,
-anamnesis, prescripción (Rp.) y cierre profesional con espacio para
-timbre, firma y registro profesional.
+Documento: VetGest - Clínica Veterinaria
+Sistema Integral de Gestión de Mascotas
 """
 import io
 from datetime import date
@@ -126,8 +125,8 @@ async def generar_receta_pdf(atencion_id: str, db: AsyncSession) -> bytes | None
 <body>
   <p class='folio'>Folio N° {folio} — Emitido el {fecha_emision}</p>
   <div class='membrete'>
-    <h1>Ilustre Municipalidad de Colbún</h1>
-    <p class='sub'>Dirección de Medio Ambiente, Aseo y Ornato (DMAO)<br/>Receta Veterinaria</p>
+    <h1>VetGest - Clínica Veterinaria</h1>
+    <p class='sub'>Sistema Integral de Gestión de Mascotas<br/>Receta Veterinaria</p>
   </div>
 
   <h2>Datos del Tutor</h2>
